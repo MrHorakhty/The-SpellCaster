@@ -71,7 +71,7 @@ export function hotkeyTargets(containers) {
     for (const container of containers) {
         for (const sound of container.sounds || []) {
             if (!sound || !text(sound.id)) continue
-            targets.push({ sound, label: `${container.label} / ${sound.name || 'Unnamed sound'}`,
+            targets.push({ sound, container, label: `${container.groupName ? `${container.groupName} / ` : ''}${container.label} / ${sound.name || 'Unnamed sound'}`,
                 target: { soundId: sound.id, containerType: container.containerType,
                     containerId: container.containerId, groupId: container.groupId || null } })
         }

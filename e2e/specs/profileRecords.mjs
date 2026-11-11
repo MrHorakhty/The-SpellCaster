@@ -47,7 +47,7 @@ export const profileRecords = {
         const result=JSON.parse(P.readProfileValue(profileId,'ttrpg_characters'));
         return {preview,unchanged,format:saved.manifest.formatVersion,marker:result.find(r=>r.syncId===old.syncId),added:result.some(r=>r.id==='pr_new')};
       })()`)
-      log('RECORD', 'PR9: new bundles require tombstone-aware readers', merged?.format === 3)
+      log('RECORD', 'PR9: new bundles require tombstone-aware readers', merged?.format === 4)
       log('RECORD', 'PR10: older import cannot resurrect a UI deletion', merged?.marker?.deletedAt > 0 && !merged.marker.sounds)
       log('RECORD', 'PR11: merge retains unrelated imported records', merged?.added)
       log('RECORD', 'PR12: preview reports additions without changing the board', merged?.unchanged && merged?.preview?.added === 1)

@@ -1,6 +1,13 @@
+import { SettingsTabs } from './SettingsTabs.jsx'
 import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import IconPrepDialog from './IconPrepDialog.jsx'
 import HotkeySettings from './HotkeySettings.jsx'
+import MacroSettings from './MacroSettings.jsx'
+import ControlFileSettings from './ControlFileSettings.jsx'
+import useMacroRuns from './useMacroRuns.js'
+import { MACROS_KEY, inspectMacros, requireMacros } from './macros.js'
+import { createPlaybackRequests } from './playbackRequests.js'
+import { CONTROL_EXTENSION, encodeControls, planControlImport } from './controlFile.js'
 import useGlobalShortcuts from './useGlobalShortcuts.js'
 import TransferDialog from './TransferDialog.jsx'
 import { applyTransfer, sameTransferRef, transferContainers, transferSections, transferSource } from './transfers.js'
@@ -143,8 +150,8 @@ const EMOJI_CATEGORIES = [
 // call site keeps working for data that predates the icon field.
 const renderIcon = (icon, { size = 16, fallback = null, className = '' } = {}) => {
     if (!icon) return fallback
-    const LucideIcon = ICON_MAP[icon]
-    if (LucideIcon) {
+    if (Object.hasOwn(ICON_MAP, icon)) {
+        const LucideIcon = ICON_MAP[icon]
         return <LucideIcon size={size} className={`shrink-0 ${className}`} aria-hidden="true" />
     }
     return (
@@ -161,7 +168,7 @@ const renderIcon = (icon, { size = 16, fallback = null, className = '' } = {}) =
 // True when a stored icon value is one of the curated emoji (anything that is
 // not a known Lucide name is treated as emoji, but the picker needs to know
 // which tab to open on).
-const isEmojiIcon = (value) => !value || !ICON_MAP[value]
+const isEmojiIcon = (value) => !value || !Object.hasOwn(ICON_MAP, value)
 
 // Collapsible icon picker used by the Add/Edit Group, Character and Category
 // modals. Kept collapsed by default so those modals stay the size they are now.
@@ -903,8 +910,9 @@ function AppBoard() {
     // No auto-save: malformed/future data stays untouched until an explicit repair.
     // The profile id is fixed for this mount, so writes cannot cross profiles.
     const [hotkeyState, setHotkeyState] = useState(() => inspectHotkeys(readProfileValue(activeProfileId, HOTKEYS_KEY)))
+    const [macroState, setMacroState] = useState(() => inspectMacros(readProfileValue(activeProfileId, MACROS_KEY)))
     const saveHotkeys = payload => {
-        const next = inspectHotkeys(refreshHotkeys(payload, hotkeyTargets(allSoundContainers())))
+        const next = inspectHotkeys(refreshHotkeys(payload, hotkeyTargetList))
         if (next.error) return false
         try {
             writeProfileValue(activeProfileId, HOTKEYS_KEY, JSON.stringify(next.payload))
@@ -1130,12 +1138,12 @@ function AppBoard() {
     //   Android  save -> a `content://` URI,  cancel -> REJECTED
     // An unhandled rejection is a silent no-op on Android and a thrown TypeError
     // on desktop, so both arms are handled here.
-    const pickSavePath = async (defaultPath) => {
+    const pickSavePath = async (defaultPath, extension = 'spellcaster', name = 'SpellCaster profile') => {
         const { save } = await import('@tauri-apps/plugin-dialog')
         try {
             return await save({
                 defaultPath,
-                filters: [{ name: 'SpellCaster profile', extensions: ['spellcaster'] }],
+                filters: [{ name, extensions: [extension] }],
             })
         } catch (err) {
             if (/cancel/i.test(String(err))) return null
@@ -1143,14 +1151,14 @@ function AppBoard() {
         }
     }
 
-    const pickOpenPath = async () => {
+    const pickOpenPath = async (extension = 'spellcaster', name = 'SpellCaster profile') => {
         const { open } = await import('@tauri-apps/plugin-dialog')
         let picked
         try {
             picked = await open({
                 multiple: false,
                 directory: false,
-                filters: [{ name: 'SpellCaster profile', extensions: ['spellcaster'] }],
+                filters: [{ name, extensions: [extension] }],
             })
         } catch (err) {
             if (/cancel/i.test(String(err))) return null
@@ -1181,7 +1189,7 @@ function AppBoard() {
             // screen, and the board auto-save effect may lag a keystroke behind it.
             const { data: boardData, settings } = collectProfileForExport({
                 characters: characterRecords, environmentSounds: environmentRecords, groups: groupRecords,
-                hotkeys: hotkeyState.error ? undefined : refreshHotkeys(hotkeyState.payload, hotkeyTargets(allSoundContainers())),
+                hotkeys: hotkeyState.error ? undefined : refreshHotkeys(hotkeyState.payload, hotkeyTargetList),
                 boxSize, backgroundSettings, charSectionIcon, envSectionIcon,
                 parse: key => readProfileValue(activeProfileId, key),
             })
@@ -1388,6 +1396,7 @@ function AppBoard() {
     const [masterVolume, setMasterVolume] = useState(1.0)
     const [soundInstances, setSoundInstances] = useState({})
     const audioElementsRef = useRef(new Map())
+    const [playbackRequests] = useState(createPlaybackRequests)
     const objectUrlCache = useRef(new Map())
     const objectUrlsActive = useRef(true)
 
@@ -1666,6 +1675,8 @@ function AppBoard() {
     })
 
     // Settings modal state
+    const [controlsTab, setControlsTab] = useState('Hotkeys')
+    const [hotkeyDraft, setHotkeyDraft] = useState(null)
     const [showSettingsModal, setShowSettingsModal] = useState(false)
     const [showAboutModal, setShowAboutModal] = useState(false)
     const [showRestoreConfirm, setShowRestoreConfirm] = useState(false)
@@ -2800,7 +2811,7 @@ function AppBoard() {
                 containerType: 'character',
                 containerId: character.id,
                 groupId: null,
-                label: character.name,
+                label: character.name, icon: character.icon,
                 sounds: character.sounds || []
             })
         })
@@ -2809,7 +2820,7 @@ function AppBoard() {
                 containerType: 'environment',
                 containerId: category.category,
                 groupId: null,
-                label: category.category,
+                label: category.category, icon: category.icon,
                 sounds: category.sounds || []
             })
         })
@@ -2818,8 +2829,8 @@ function AppBoard() {
                 containers.push({
                     containerType: 'group',
                     containerId: cat.category,
-                    groupId: group.id,
-                    label: cat.category,
+                    groupId: group.id, groupName: group.name, groupIcon: group.icon,
+                    label: cat.category, icon: cat.icon,
                     sounds: cat.sounds || []
                 })
             })
@@ -2827,8 +2838,8 @@ function AppBoard() {
                 containers.push({
                     containerType: 'groupCharacter',
                     containerId: ch.id,
-                    groupId: group.id,
-                    label: ch.name,
+                    groupId: group.id, groupName: group.name, groupIcon: group.icon,
+                    label: ch.name, icon: ch.icon,
                     sounds: ch.sounds || []
                 })
             })
@@ -2836,7 +2847,7 @@ function AppBoard() {
                 containerType: 'groupTop',
                 containerId: group.id,
                 groupId: group.id,
-                label: group.name,
+                label: group.name, icon: group.icon,
                 sounds: group.sounds || []
             })
         })
@@ -3533,6 +3544,8 @@ function AppBoard() {
     }
 
     const openSettingsModal = () => {
+        setControlsTab('Hotkeys')
+        setHotkeyDraft(null)
         const savedSettings = readProfileValue(activeProfileId, 'backgroundSettings')
         if (savedSettings) {
             const settings = safeParse(savedSettings, {})
@@ -4156,25 +4169,29 @@ function AppBoard() {
 
         let soundUrl
         let createdBlobUrl = null
-        const storedFile = fileNameKey ? await getUploadedFile(fileNameKey) : null
-        if (storedFile) {
-            soundUrl = storedFile
-        } else if (fileToPlay.file && typeof fileToPlay.file === 'object' && fileToPlay.file instanceof Blob) {
-            soundUrl = URL.createObjectURL(fileToPlay.file)
-            createdBlobUrl = soundUrl
-        } else if (displayName) {
-            const fallbackKey = fileToPlay.url || fileToPlay.storedName || fileToPlay.name
-            const fallbackFile = fallbackKey ? await getUploadedFile(fallbackKey) : null
-            soundUrl = fallbackFile || `/assets/${displayName}`
-        } else {
-            soundUrl = `/assets/${fileNameKey}`
-        }
+        const request = playbackRequests.begin(soundKey, options.primeGroupId)
+        try {
+            const storedFile = fileNameKey ? await getUploadedFile(fileNameKey) : null
+            if (storedFile) {
+                soundUrl = storedFile
+            } else if (fileToPlay.file instanceof Blob) {
+                soundUrl = URL.createObjectURL(fileToPlay.file)
+                createdBlobUrl = soundUrl
+            } else if (displayName) {
+                const fallbackKey = fileToPlay.url || fileToPlay.storedName || fileToPlay.name
+                const fallbackFile = fallbackKey ? await getUploadedFile(fallbackKey) : null
+                soundUrl = fallbackFile || `/assets/${displayName}`
+            } else {
+                soundUrl = `/assets/${fileNameKey}`
+            }
 
-        // File storage can finish after a profile switch has unmounted this
-        // board. Do not create an orphan player for that outgoing profile.
-        if (!objectUrlsActive.current) {
-            if (createdBlobUrl) URL.revokeObjectURL(createdBlobUrl)
-            return
+            if (!request.current() || !objectUrlsActive.current || options.current?.() === false ||
+                readProfileIndex().activeProfileId !== activeProfileId) {
+                if (createdBlobUrl) URL.revokeObjectURL(createdBlobUrl)
+                return
+            }
+        } finally {
+            request.finish()
         }
         const audio = new Audio(soundUrl)
         audio.loop = false
@@ -4310,6 +4327,14 @@ function AppBoard() {
                     // back, or the loop would be silent from the first repeat.
                     audio.volume = seamTarget()
                 }
+                // Seeking can clear the ended state before its event runs.
+                // Resume here as well when the watchdog reaches a paused seam.
+                if (audio.paused && !audio.stopped) {
+                    audio.play().catch(error => {
+                        if (!audio.stopped) console.error('Loop resume failed:', error)
+                        cleanupAudio(audioInstanceKey, audio)
+                    })
+                }
             }
             const seekTo = () => {
                 if (audio.stopped) {
@@ -4346,11 +4371,10 @@ function AppBoard() {
                     return
                 }
                 atSeam()
-                audio.play().catch(() => {})
             })
         }
 
-        audio.play()
+        return audio.play()
             .then(() => {
                 if (audio.stopped) {
                     audio.pause()
@@ -4365,6 +4389,7 @@ function AppBoard() {
                 }
                 console.error('Error playing sound:', error, soundUrl)
                 cleanupAudio(audioInstanceKey, audio)
+                if (options.current) throw error
             })
     }
 
@@ -4417,6 +4442,7 @@ function AppBoard() {
 
     // Stop every playing instance of a sound, regardless of edit mode
     const stopSoundInstances = (soundId) => {
+        playbackRequests.stopSound(soundId)
         Array.from(audioElementsRef.current.entries())
             .filter(([, audio]) => audio._soundId === soundId)
             .forEach(([instanceKey, audio]) => {
@@ -4428,7 +4454,8 @@ function AppBoard() {
         stopSoundInstances(sound.id)
     }
 
-    const stopAllSounds = () => {
+    const stopAllAudio = () => {
+        playbackRequests.stopAll()
         const audioInstances = Array.from(audioElementsRef.current.entries())
 
         audioInstances.forEach(([instanceKey, audio]) => {
@@ -4448,6 +4475,7 @@ function AppBoard() {
             stopSound(sound)
             return
         }
+        playbackRequests.stopGroup(groupId)
         entries
             .filter(([, audio]) => audio._primeGroup === groupId)
             .forEach(([instanceKey, audio]) => stopAudioInstance(instanceKey, audio))
@@ -4455,7 +4483,7 @@ function AppBoard() {
 
     // The single trigger chokepoint. Card click, keyboard and any future hotkey
     // all come through here, so priming has exactly one place to test.
-    const playWithPrimes = async (sound) => {
+    const playWithPrimes = async (sound, current) => {
         if (editMode) return
         // Read AND clear the authoritative ref synchronously, before the first
         // await. Reading from state instead would let a second trigger fired in
@@ -4466,7 +4494,7 @@ function AppBoard() {
         setPrimedSoundIds(new Set())
 
         const primeGroupId = ids.length > 0 ? mintId('primegroup') : null
-        playSound(sound, { primeGroupId })
+        const requests = [playSound(sound, { primeGroupId, current })]
         flashFiredPrimes(ids.filter(id => id !== sound.id && soundById.has(id)))
 
         for (const id of ids) {
@@ -4477,11 +4505,116 @@ function AppBoard() {
             // resolved, is skipped rather than allowed to break the primary
             // trigger. Not awaited: the primes are meant to fire alongside.
             if (!primed) continue
-            playSound(primed, { primeGroupId }).catch(() => {})
+            requests.push(playSound(primed, { primeGroupId, current }).catch(() => {}))
         }
+        await Promise.all(requests)
     }
 
-    const hotkeyTargetList = hotkeyTargets(allSoundContainers())
+    const soundTargets = hotkeyTargets(allSoundContainers())
+    const macroRuns = useMacroRuns({
+        sounds: soundTargets,
+        canRun: () => !editMode && readProfileIndex().activeProfileId === activeProfileId,
+        play: playWithPrimes,
+        stop: stopSoundInstances,
+        stopAll: stopAllAudio,
+    })
+    useEffect(() => {
+        if (editMode) macroRuns.cancelAll()
+    }, [editMode, macroRuns.cancelAll])
+
+    const stopAllSounds = () => {
+        macroRuns.cancelAll()
+        stopAllAudio()
+    }
+    const saveMacros = payload => {
+        const next = requireMacros(payload)
+        writeProfileValue(activeProfileId, MACROS_KEY, JSON.stringify(next))
+        for (const id of macroRuns.running) {
+            const previous = macroState.payload.macros.find(row => row.id === id)
+            const replacement = next.macros.find(row => row.id === id)
+            if (JSON.stringify(previous) !== JSON.stringify(replacement)) macroRuns.cancel(id)
+        }
+        setMacroState(inspectMacros(next))
+    }
+    const hotkeyTargetList = [...soundTargets, ...macroState.payload.macros.map(macro => ({
+        macro, sound: { id: macro.id, name: macro.name }, label: `Macro / ${macro.name}`, target: { macroId: macro.id },
+    }))]
+    const fireControl = resolved => {
+        if (resolved.macro) macroRuns.run(resolved.macro)
+        else playWithPrimes(resolved.sound).catch(err => console.error('Hotkey playback failed:', err))
+    }
+    const controlRevision = () => JSON.stringify([
+        readProfileIndex().activeProfileId,
+        readProfileValue(activeProfileId, HOTKEYS_KEY),
+        readProfileValue(activeProfileId, MACROS_KEY),
+        soundTargets.map(entry => [entry.target, entry.sound.syncId]),
+    ])
+    const previewControls = file => {
+        if (readProfileIndex().activeProfileId !== activeProfileId) throw new Error('The active profile changed. Reopen Settings.')
+        if (hotkeyState.error || macroState.error) {
+            throw new Error('Repair the existing controls before importing.')
+        }
+        const current = { hotkeys: hotkeyState.payload, macros: macroState.payload }
+        return { revision: controlRevision(), plan: planControlImport(file, current, soundTargets, () => mintId('control')) }
+    }
+    const applyControls = ({ revision, plan }) => {
+        if (controlRevision() !== revision || readProfileIndex().activeProfileId !== activeProfileId) {
+            throw new Error('The profile or its controls changed. Preview the import again.')
+        }
+        writeProfileValues(activeProfileId, {
+            [HOTKEYS_KEY]: JSON.stringify(plan.hotkeys),
+            [MACROS_KEY]: JSON.stringify(plan.macros),
+        })
+        macroRuns.cancelAll()
+        setHotkeyState(inspectHotkeys(plan.hotkeys))
+        setMacroState(inspectMacros(plan.macros))
+    }
+    const exportControls = async () => {
+        if (bundleBusy) return false
+        if (hotkeyState.error || macroState.error) throw new Error('Repair saved hotkeys or macros before exporting.')
+        setBundleBusy('export')
+        try {
+            const bytes = encodeControls(refreshHotkeys(hotkeyState.payload, hotkeyTargetList), macroState.payload, soundTargets)
+            const filename = `SpellCaster-controls.${CONTROL_EXTENSION}`
+            if (isTauri) {
+                const path = await pickSavePath(filename, CONTROL_EXTENSION, 'SpellCaster controls')
+                if (!path) return false
+                const { writeFile, readFile } = await import('@tauri-apps/plugin-fs')
+                await grantPickedPath(path)
+                await runBundleStep(() => writeFile(path, bytes), 'Writing controls')
+                const saved = await runBundleStep(() => readFile(path), 'Verifying controls')
+                if (saved.length !== bytes.length || saved.some((byte, index) => byte !== bytes[index])) {
+                    throw new Error('The controls file could not be verified after saving.')
+                }
+            } else {
+                const url = URL.createObjectURL(new Blob([bytes], { type: 'application/json' }))
+                const link = document.createElement('a')
+                link.href = url
+                link.download = filename
+                document.body.appendChild(link)
+                link.click()
+                link.remove()
+                setTimeout(() => URL.revokeObjectURL(url), 60000)
+            }
+            return true
+        } finally {
+            setBundleBusy(null)
+        }
+    }
+    const readControlBytes = async selected => {
+        if (bundleBusy) return null
+        setBundleBusy('import')
+        try {
+            if (!isTauri) return new Uint8Array(await runBundleStep(() => selected.arrayBuffer(), 'Reading controls'))
+            const path = await pickOpenPath(CONTROL_EXTENSION, 'SpellCaster controls')
+            if (!path) return null
+            const { readFile } = await import('@tauri-apps/plugin-fs')
+            await grantPickedPath(path)
+            return await runBundleStep(() => readFile(path), 'Reading controls')
+        } finally {
+            setBundleBusy(null)
+        }
+    }
     // All interactive overlays share this gate. Reading the active index also
     // blocks the interval between a synchronous switch and React's remount.
     const hotkeyBlocked = editMode || isPanelOpen || showSoundModal || pendingIconFile ||
@@ -4495,7 +4628,7 @@ function AppBoard() {
                 globalHotkeys.focused() && document.activeElement?.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]')) return
             const binding = hotkeyState.payload.bindings.find(row => row.id === id)
             const resolved = binding && resolveHotkey(binding, hotkeyTargetList)
-            if (resolved) playWithPrimes(resolved.sound).catch(err => console.error('Global shortcut playback failed:', err))
+            if (resolved) fireControl(resolved)
         } })
     const globalShortcutErrors = Object.entries(globalHotkeys.errors).filter(([id]) => id === '__system' || hotkeyState.payload.bindings.some(row => row.id === id && row.global))
     useEffect(() => {
@@ -4507,7 +4640,7 @@ function AppBoard() {
             const resolved = binding && resolveHotkey(binding, hotkeyTargetList)
             if (!resolved) return
             event.preventDefault()
-            playWithPrimes(resolved.sound).catch(err => console.error('Hotkey playback failed:', err))
+            fireControl(resolved)
         }
         document.addEventListener('keydown', key)
         return () => document.removeEventListener('keydown', key)
@@ -4856,13 +4989,13 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                 suppressNextClickRef.current = false
                                 return
                             }
-                            playWithPrimes(sound)
+                            playWithPrimes(sound).catch(err => console.error('Sound playback failed:', err))
                         }}
                         onKeyDown={(e) => {
                             if (editMode) return
                             if (e.key === 'Enter' || e.key === ' ') {
                                 e.preventDefault()
-                                playWithPrimes(sound)
+                                playWithPrimes(sound).catch(err => console.error('Sound playback failed:', err))
                             }
                         }}
                         // Desktop priming gesture. preventDefault() is required
@@ -5520,11 +5653,12 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                 with no save error, and a failed write can show the alert with no
                 summary. One wrapper is the only place that question does not have to
                 be asked twice. It is a no-op on desktop, where the inset is 0. */}
-            {(importNotice || saveError || globalShortcutErrors.length > 0) && (
+            {(importNotice || saveError || macroRuns.error || globalShortcutErrors.length > 0) && (
                 <div
                     className="shrink-0"
                     style={isMobile ? { paddingTop: 'env(safe-area-inset-top)' } : undefined}
                 >
+                    {macroRuns.error && !showSettingsModal && <p role="alert" className="px-3 py-2 text-amber-300">{macroRuns.error}</p>}
                     {/* Import summary. It renders on the mount AFTER the import's remount,
                         because that is the only place a message about it can survive: the
                         Settings modal it was triggered from is gone by then (§9.2). */}
@@ -5610,7 +5744,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                 )}
                                 <button
                                     onClick={stopAllSounds}
-                                    disabled={Object.keys(soundInstances).length === 0}
+                                    disabled={Object.keys(soundInstances).length === 0 && macroRuns.running.length === 0}
                                     className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:bg-dark-700 disabled:text-slate-500 disabled:cursor-not-allowed transition-colors"
                                     title="Stop All Sounds"
                                 >
@@ -5861,7 +5995,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                             {/* Stop All Sounds Button */}
                             <button
                                 onClick={stopAllSounds}
-                                disabled={Object.keys(soundInstances).length === 0}
+                                disabled={Object.keys(soundInstances).length === 0 && macroRuns.running.length === 0}
                                 className="px-4 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:bg-dark-700 disabled:text-slate-500 disabled:cursor-not-allowed transition-colors"
                                 title="Stop All Sounds"
                             >
@@ -7497,34 +7631,12 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                         </button>
                                     </div>
                                 </div>
-                                {/* Background Type Selection */}
+                                <h3 className="text-lg font-medium">Background Type</h3>
+                                <SettingsTabs label="Background Type" tabs={['Color Theme', 'Background Image', 'Custom Color Theme']}
+                                    initial={backgroundSettings.type === 'image' ? 'Background Image' :
+                                        backgroundSettings.theme?.startsWith('#') ? 'Custom Color Theme' : 'Color Theme'}
+                                    onChange={tab => handleBackgroundSettingsChange('type', tab === 'Background Image' ? 'image' : 'color')}>
                                 <div>
-                                    <h3 className="text-lg font-medium mb-3">Background Type</h3>
-                                    <div className="flex space-x-2 mb-4">
-                                        <button
-                                            onClick={() => handleBackgroundSettingsChange('type', 'color')}
-                                            className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${backgroundSettings.type === 'color'
-                                                ? 'bg-lime-600 text-white'
-                                                : 'bg-dark-700 text-slate-300 hover:bg-dark-600'
-                                                }`}
-                                        >
-                                            Color Theme
-                                        </button>
-                                        <button
-                                            onClick={() => handleBackgroundSettingsChange('type', 'image')}
-                                            className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${backgroundSettings.type === 'image'
-                                                ? 'bg-lime-600 text-white'
-                                                : 'bg-dark-700 text-slate-300 hover:bg-dark-600'
-                                                }`}
-                                        >
-                                            Background Image
-                                        </button>
-                                    </div>
-                                </div>
-
-                                {/* Theme Selection */}
-                                <div>
-                                    <h3 className="text-lg font-medium mb-3">Select Theme</h3>
                                     <div className="grid grid-cols-3 gap-3">
                                         {Object.entries(predefinedThemes).map(([key, theme]) => (
                                             <button
@@ -7548,29 +7660,8 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                     </div>
                                 </div>
 
-                                {/* Custom Color Picker */}
-                                <div>
-                                    <h3 className="text-lg font-medium mb-3">Custom Color Theme</h3>
-                                    <div className="flex items-center space-x-3">
-                                        <span className="text-sm text-slate-400">Custom Color:</span>
-                                        <input
-                                            type="color"
-                                            value={backgroundSettings.color}
-                                            onChange={(e) => {
-                                                handleBackgroundSettingsChange('theme', e.target.value)
-                                                handleBackgroundSettingsChange('type', 'color')
-                                            }}
-                                            className="w-12 h-8 rounded border border-dark-600 cursor-pointer"
-                                        />
-                                        <span className="text-sm text-slate-400">
-                                            {backgroundSettings.theme !== 'default' && !predefinedThemes[backgroundSettings.theme] ? backgroundSettings.theme : 'Select a color'}
-                                        </span>
-                                    </div>
-                                </div>
-
                                 {/* Image Upload Section */}
                                 <div>
-                                    <h3 className="text-lg font-medium mb-3">Background Image</h3>
 
                                     {/* Loading Indicator */}
                                     {backgroundSettings.isLoading && (
@@ -7634,14 +7725,54 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                     )}
                                 </div>
 
-                                <HotkeySettings state={hotkeyState} targets={hotkeyTargetList} onSave={saveHotkeys} createId={() => mintId('hk')} globalState={globalHotkeys} />
+                                {/* Custom Color Picker */}
+                                <div>
+                                    <div className="flex items-center space-x-3">
+                                        <span className="text-sm text-slate-400">Custom Color:</span>
+                                        <input
+                                            type="color"
+                                            value={backgroundSettings.color}
+                                            onChange={(e) => {
+                                                handleBackgroundSettingsChange('theme', e.target.value)
+                                                handleBackgroundSettingsChange('type', 'color')
+                                            }}
+                                            className="w-12 h-8 rounded border border-dark-600 cursor-pointer"
+                                        />
+                                        <span className="text-sm text-slate-400">
+                                            {backgroundSettings.theme !== 'default' && !predefinedThemes[backgroundSettings.theme] ? backgroundSettings.theme : 'Select a color'}
+                                        </span>
+                                    </div>
+                                </div>
 
-                                {/* Profiles. A section of Settings rather than a seventh modal - the Settings
-                                    modal is already a bottom sheet on mobile and a centered dialog on
-                                    desktop (PROFILE_SYNC_SPEC.md §9.2). Export/import arrives in a later
-                                    step; this is the profile list and the switch itself. */}
+                                </SettingsTabs>
+
+                                <SettingsTabs label="Controls" value={controlsTab} onChange={setControlsTab} tabs={['Hotkeys', 'Macros', 'Import/Export']}>
+                                <HotkeySettings state={hotkeyState} targets={hotkeyTargetList} onSave={saveHotkeys} createId={() => mintId('hk')} globalState={globalHotkeys}
+                                    active={controlsTab === 'Hotkeys'} draft={hotkeyDraft} setDraft={setHotkeyDraft}
+                                    renderIcon={(icon, isMacro) => {
+                                        const DefaultIcon = isMacro ? Music : Folder
+                                        return renderIcon(icon, { fallback: <DefaultIcon size={16} className="shrink-0" aria-hidden="true" /> })
+                                    }} renderSoundIcon={sound => {
+                                        const SoundIcon = getSoundIcon(sound.type)
+                                        return sound.icon ? <img alt="" className="h-4 w-4 shrink-0 object-contain"
+                                            src={tintedIcons[`${sound.icon}|${sound.color || 'default'}|${sound.brightness || 1}`] || loadedIcons[sound.icon] || `/assets/${sound.icon}`} /> :
+                                            <SoundIcon size={16} className="shrink-0" aria-hidden="true" />
+                                    }} />
+                                <MacroSettings state={macroState} sounds={soundTargets} running={macroRuns.running} runtimeError={macroRuns.error} onRun={macroRuns.run}
+                                    onCancel={macroRuns.cancel} onSave={saveMacros} createId={() => mintId('macro')}
+                                    renderIcon={icon => renderIcon(icon, { fallback: <Music size={16} className="shrink-0" aria-hidden="true" /> })} IconEditor={CollectionIconEditor}
+                                    assignDisabled={!!hotkeyDraft || hotkeyState.locked}
+                                    onAssign={macro => {
+                                        setHotkeyDraft({ targetKey: `macro:${macro.id}` })
+                                        setControlsTab('Hotkeys')
+                                    }} />
+                                <ControlFileSettings native={isTauri} busy={!!bundleBusy} onExport={exportControls}
+                                    onRead={readControlBytes} onPreview={previewControls} onApply={applyControls} />
+
+                                </SettingsTabs>
+
+                                <SettingsTabs label="Profile management" tabs={['Profiles', 'Export & Import', 'Restore Defaults']}>
                                 <div className="pt-4 border-t border-dark-700" data-profiles-section>
-                                    <h3 className="text-lg font-medium mb-2">Profiles</h3>
                                     <p className="text-xs text-slate-400 mb-3">
                                         Each profile keeps its own characters, categories, groups, settings and uploaded
                                         audio. Switching reloads the board.
@@ -7718,9 +7849,8 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                         <p data-profile-notice className="text-xs text-slate-400 mt-2">{profileNotice}</p>
                                     )}
 
-                                    {/* File transfer uses the same bundle format on every platform. */}
-                                        <div className="mt-4 pt-4 border-t border-dark-700" data-bundle-section>
-                                            <h4 className="text-sm font-medium mb-2">Export &amp; Import</h4>
+                                </div>
+                                        <div className="pt-4 border-t border-dark-700" data-bundle-section>
                                             <p className="text-xs text-slate-400 mb-3">
                                                 Move a board between devices as one file. Nothing is uploaded
                                                 anywhere, the file goes wherever you save it.
@@ -7804,11 +7934,9 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                 <p data-bundle-notice role="status" className="text-xs text-slate-300 mt-2">{bundleNotice}</p>
                                             )}
                                         </div>
-                                </div>
 
                                 {/* Restore Defaults */}
                                 <div className="pt-4 border-t border-dark-700">
-                                    <h3 className="text-lg font-medium mb-2">Restore Defaults</h3>
                                     <p className="text-xs text-slate-400 mb-3">
                                         Bring the characters and environment sounds back to how they shipped.
                                         Sounds you added are kept, and your own characters, categories and groups are never touched.
@@ -7821,6 +7949,8 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                         <span>Restore defaults</span>
                                     </button>
                                 </div>
+
+                                </SettingsTabs>
 
                                 {/* Close Button */}
                                 <div className="pt-4 border-t border-dark-700">

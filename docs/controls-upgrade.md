@@ -1,18 +1,18 @@
 # Global shortcuts, macros and hotkey-only transfer
 
-Status: user-requested checkpoint2026-11-03. Global shortcut implementation passes static/Node/native compilation and focused web checks; full platform regression and physical background-key acceptance remain pending. Macros and hotkey-only file transfer are planned only. No macro runtime/UI exists.
+Status: Windows global shortcuts, timed macros and .spellkeys transfer are implemented. Full automated regression passed on web, Windows and Android. User acceptance is pending.
 User scope: Windows global shortcuts, macros including timed sequences, and
 hotkey-only export/import. Browser and Android retain focused in-app shortcuts;
 the Tauri global-shortcut integration is desktop-only. PC must remain on.
 
 ## Compatibility
 
-Hotkeys now use schema3 and read schemas1/2. Global key metadata and distinct sound/macro target validation are present; macro targets are currently unresolved because the macro runtime/UI has not been implemented. Unsupported saved versions remain locked until explicit repair.
+Hotkeys now use schema3 and read schemas1/2. Global key metadata and separate sound and macro targets persist with the active profile. Unsupported saved versions remain locked until explicit repair.
 
-Macros need their own profile-owned key and validated versioned payload. Include
+Macros have a profile-owned key and validated versioned payload. The app includes
 them in complete profile export/import, Merge, snapshots, removal and restoration.
-Plan bundle format 4/minimum reader 4: existing format-3 readers cannot preserve
-macro data. Older bundles remain importable. Review collision remapping for macro
+Bundle format 4 requires a format-4 reader because older readers cannot preserve
+macro data. Older bundles remain importable. Merge remaps sound IDs for macro
 step sound targets when merging independent records with colliding sound IDs;
 names alone must never choose an ambiguous target.
 
@@ -68,8 +68,7 @@ so macros remain useful on Android without a hardware keyboard.
 
 The small control file excludes board records and audio. Include macro definitions
 needed by shortcut bindings (and clearly label the scope). Validate the entire file
-before preview. Offer explicit conflict handling/merge versus replace and list
-unresolved targets; never guess among equal names. Save bindings and macro data
+before preview. Preview the merge, show skipped conflicting shortcuts and list unresolved targets; never guess among equal names. Save bindings and macro data
 in one profile metadata transaction, preserving the previous controls on failure.
 Use native pickers on Windows/Android and browser download/file input on web.
 
@@ -88,10 +87,10 @@ while holding its shortcut map lock: use its asynchronous JS channel; never call
 registration APIs synchronously from a Rust handler. Its global-hotkey0.8.0 Windows
 backend was inspected from the published crate: MOD_NOREPEAT, virtual-key mapping
 and50ms release polling are confirmed, so no frontend release latch is appropriate.
-Implemented package, lockfile, Windows capability and both native entry-point changes use2.3.2. Cargo.lock added only5 packages; native Tauri remains2.11.5. The background physical-key hand-test and native GS conflict suite are still pending.
+Implemented package, lockfile, Windows capability and both native entry-point changes use2.3.2. Cargo.lock added only5 packages; native Tauri remains2.11.5. The native GS conflict suite passed with a free chord selected by the fixture. The physical background-key hand-test is pending.
 [Published source metadata](https://github.com/tauri-apps/plugins-workspace/blob/v2/plugins/global-shortcut/package.json).
 
-## Review points before implementation
+## Identity and cancellation rules
 
 Global and local keys need separate collision checks: local identity is physical
 code+modifier mask; native identity follows the recorded Windows virtual key.
@@ -129,12 +128,29 @@ runs, while its later steps capture the new generation. Main Stop All cancels al
 A primed trigger also needs a shared cancellation token for a primed file still
 loading when its already-playing primary is stopped.
 
-Control-file design proposal: use a small versioned JSON file (.spellkeys), containing
+The controls file is versioned JSON (.spellkeys) containing
 hotkeys, macro definitions and sound target metadata, with no board records or bytes.
 Use sync identity for automatic sound remapping when unique; do not silently choose
 an unrelated sound just because a UI ID or name matches. Preview unresolved targets
 and allow importing them inert for explicit repair. Merge keeps current conflicting
-bindings; Replace explicitly replaces controls. Macro-ID collisions during Merge
-need new IDs and remapped imported macro bindings. Save both keys atomically only
+bindings. Macro-ID collisions during Merge need new IDs and remapped imported macro bindings. Save both keys atomically only
 after preview confirmation. Recheck active profile and current controls at commit,
 so a delayed read/preview cannot overwrite another profile or newer edits.
+
+## Hand-test on Windows
+
+Open the release executable from Explorer and reopen that same executable to test
+relaunch persistence. Export your current controls before testing import in
+your normal profile. In Settings > Macros, create a macro with a built-in icon,
+one immediate sound and a second sound after two seconds. Run it twice within
+the delay. The first sound should play twice and the second should play once,
+two seconds after the second trigger. Stop All should cancel a pending cue.
+
+Select Assign hotkey on the macro and record a free global chord such as Ctrl+Shift+F8. Close Settings,
+focus another application and press the chord. Each press should trigger the
+macro once. Open Settings and verify the global chord pauses there.
+
+In Settings > Import/Export, export a .spellkeys file using the native picker.
+Import it into the same profile, preview the merge and verify the existing
+conflicting shortcut is kept. Confirm Merge and verify the imported macro retains
+its icon, the existing shortcut still works and the board contains the same sounds.

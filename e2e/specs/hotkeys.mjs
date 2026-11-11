@@ -38,7 +38,7 @@ export const hotkeys = {
       log('HOTKEY', 'HK35: picker searches sound names and hides nonmatches', await evalJs(`!!document.querySelector('[data-hotkey-target="hk_two"]') && !document.querySelector('[data-hotkey-target="hk_one"]')`))
       await evalJs(`(() => {const i=document.querySelector('[data-hotkey-search]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(i,'no matching hotkey sound');i.dispatchEvent(new Event('input',{bubbles:true}));return true})()`)
       await sleep(100)
-      log('HOTKEY', 'HK36: picker shows an explicit empty search result', await evalJs(`document.querySelector('[data-hotkey-picker]').textContent.includes('No sounds match') && !document.querySelector('[data-hotkey-target]')`))
+      log('HOTKEY', 'HK36: picker shows an explicit empty search result', await evalJs(`document.querySelector('[data-hotkey-picker]').textContent.includes('No sounds or macros match') && !document.querySelector('[data-hotkey-target]')`))
       await evalJs(`(() => {const i=document.querySelector('[data-hotkey-search]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(i,'Hotkey Board');i.dispatchEvent(new Event('input',{bubbles:true}));return true})()`)
       await sleep(100)
       log('HOTKEY', 'HK37: picker searches location paths', await evalJs(`document.querySelectorAll('[data-hotkey-target]').length===2`))
@@ -104,7 +104,7 @@ export const hotkeys = {
           p.deleteProfile(imported.profileId);
           return {same,version:packed.manifest.formatVersion};
         })()`)
-        log('HOTKEY', 'HK21: native bundle v3 round trip preserves profile bindings', roundTrip?.same && roundTrip?.version === 3, roundTrip)
+        log('HOTKEY', 'HK21: native bundle v4 round trip preserves profile bindings', roundTrip?.same && roundTrip?.version === 4, roundTrip)
       } else console.log('SKIP HOTKEY HK21: native bundle engine; Node covers format and legacy import')
       await settings(); await click(`[data-profile-switch="${home}"]`)
       await reload(); await spy(); await record('Digit2', '2')

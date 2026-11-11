@@ -26,6 +26,7 @@
 
 export const PK_KEYS = [
   'ttrpg_hotkeys',
+  'ttrpg_macros',
   'ttrpg_characters',
   'ttrpg_environment',
   'ttrpg_groups',
@@ -292,6 +293,7 @@ export function submitModalExpr(btnText) {
 // also deliberately absent from a suite's expected key set unless an import ran.
 export const KNOWN_KEYS = [
   'ttrpg_hotkeys',
+  'ttrpg_macros',
   'spellcaster_reorder_animation',
   'backgroundSettings', 'boxSize', 'ttrpg_characters', 'ttrpg_characters_icon',
   'ttrpg_data_version', 'ttrpg_environment', 'ttrpg_environment_icon',

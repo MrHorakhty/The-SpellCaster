@@ -45,6 +45,15 @@
   ],
   "features": [
     {
+      "name": "Tabbed Settings and grouped hotkey targets with macro icons",
+      "spec": null,
+      "status": "shipped",
+      "coveredBy": [
+        "specs/macros.mjs::MC",
+        "specs/bundle.mjs::I"
+      ]
+    },
+    {
       "name": "Windows global shortcuts",
       "spec": "docs/controls-upgrade.md",
       "status": "shipped",
@@ -56,14 +65,20 @@
     {
       "name": "Macros with timed sequences",
       "spec": "docs/controls-upgrade.md",
-      "status": "planned",
-      "coveredBy": []
+      "status": "shipped",
+      "coveredBy": [
+        "specs/macros.mjs::MC"
+      ],
+      "note": "Shared editor, restart, persisted binding and Stop All coverage. Fake-clock and bundle tests in macros.check.mjs."
     },
     {
       "name": "Hotkey-only control export and import",
       "spec": "docs/controls-upgrade.md",
-      "status": "planned",
-      "coveredBy": []
+      "status": "shipped",
+      "coveredBy": [
+        "specs/macros.mjs::MC"
+      ],
+      "note": "Browser import preview, rollback and replacement. Native picker hand-test pending."
     },
     {
       "name": "Transfer creation, bulk containers and cross-container dragging",
@@ -1641,6 +1656,33 @@
         "GS7",
         "GS8",
         "GS9"
+      ]
+    },
+    {
+      "key": "MC",
+      "cat": "MACRO",
+      "title": "Timed macros and controls files",
+      "file": "specs/macros.mjs",
+      "export": "macros",
+      "covers": "Profile macro editor, timed restart, keyboard binding, cancellation, portable controls preview and atomic replacement.",
+      "platforms": [
+        "web",
+        "win",
+        "android"
+      ],
+      "idPattern": "^MC\\d",
+      "ids": [
+        "MC1",
+        "MC10",
+        "MC11",
+        "MC2",
+        "MC3",
+        "MC4",
+        "MC5",
+        "MC6",
+        "MC7",
+        "MC8",
+        "MC9"
       ]
     }
   ]

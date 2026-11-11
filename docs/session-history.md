@@ -11241,3 +11241,14 @@ Recovery archive:logs/keep/controls-checkpoint-prune-20261103-214006/. No backup
 created merely for prune notes. Final bookkeeping is committed separately. Claim
 retained because global verification/macros/control-file work remains unfinished;
 user requested STOP after checkpoint. No app/test process remains; PC left on.
+
+## 2026-11-12 — Controls and Settings checkpoint
+
+The user verified that macro icons and shortcuts save, then paused work on the
+crowded Settings layout and authorized commit, push and backup pruning. The
+active claim remains for the layout pass. No test app or emulator remains.
+The verified web, Windows and Android results are 439/0/0 (exit 0), 445/0/3
+(exit 1) and 435/0/3 (exit 1), respectively. The final Windows run cleared the
+earlier intermittent playback failures. See PROJECT_STATE.md for the remaining
+work and logs/keep/settings-20261111-233321/ for the verification evidence.
+The two root screenshots remain in the working tree.

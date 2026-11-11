@@ -324,7 +324,8 @@ const UI_HELPERS = `window.__ui = {
     if (!b) return 'NO_SETTINGS_BTN';
     b.click(); return 'OK';
   },
-  section: () => !!document.querySelector('[data-bundle-section]'),
+  openTransfer: () => window.__clickText('Export & Import'),
+  section: () => !!document.querySelector('[data-bundle-section]')?.offsetWidth,
   click: (sel) => { const b = document.querySelector(sel); if (!b) return 'NO:' + sel; b.click(); return 'OK'; },
   mode: (m) => {
     const b = document.querySelector('[data-import-mode="' + m + '"]');
@@ -398,8 +399,10 @@ async function webTransferTests(ctx, sourceId, sourceName, rehydrate) {
     }
     return false;
   };
-  const settings = async () => {
+  const settings = async (transfer = true) => {
     await evalJs(`window.__ui.openSettings()`);
+    await sleep(100);
+    if (transfer) await evalJs(`window.__ui.openTransfer()`);
     await sleep(250);
   };
   const selectFile = async path => {
@@ -431,7 +434,7 @@ async function webTransferTests(ctx, sourceId, sourceName, rehydrate) {
     const manifest = JSON.parse(new TextDecoder().decode(entries['manifest.json']));
     const data = JSON.parse(new TextDecoder().decode(entries['data.json']));
     log('BUNDLE', 'I24: browser download is a full compatible bundle with verified upload payloads',
-      ok(manifest.formatVersion === 3 && manifest.files.length > 0 && manifest.files.every(file => sha256(entries[file.path]) === file.sha256)), `bytes=${small.length} files=${manifest.files.length}`);
+      ok(manifest.formatVersion === 4 && manifest.files.length > 0 && manifest.files.every(file => sha256(entries[file.path]) === file.sha256)), `bytes=${small.length} files=${manifest.files.length}`);
 
     // A native-engine export, with a large audio file and uploaded PNG. This
     // exceeds the old localStorage ceiling without consuming metadata quota.
@@ -514,7 +517,7 @@ async function webTransferTests(ctx, sourceId, sourceName, rehydrate) {
     log('BUNDLE', 'I35: profile remount releases cached browser audio URLs',
       ok(!!playback?.src && await evalJs(`window.__webRevoked.includes(${JSON.stringify(playback?.src)})`)), '');
     await evalJs(`URL.revokeObjectURL = window.__webOriginalRevoke`);
-    await settings();
+    await settings(false);
     await evalJs(`window.confirm = () => true; document.querySelector('[data-profile-delete="${importedId}"]').click()`);
     await waitFor(`JSON.parse(localStorage.getItem('spellcaster_profiles')).activeProfileId !== ${JSON.stringify(importedId)}`);
     await rehydrate();
@@ -544,7 +547,7 @@ async function webTransferTests(ctx, sourceId, sourceName, rehydrate) {
     const pendingCard = await ctx.driver.centeredCard(`[data-sound-card][data-sound-id="${uploadedSound?.id}"]`);
     if (pendingCard) await ctx.driver.trustedTap(pendingCard.x, pendingCard.y);
     await sleep(200);
-    await settings();
+    await settings(false);
     await evalJs(`window.__raceOriginalPrompt = window.prompt; window.prompt = () => 'Pending Read Target'; document.querySelector('[data-profile-create]').click()`);
     await waitFor(`JSON.parse(localStorage.getItem('spellcaster_profiles')).activeProfileId !== ${JSON.stringify(sourceId)}`);
     const raceTarget = await evalJs(`window.__pid()`);
@@ -555,7 +558,7 @@ async function webTransferTests(ctx, sourceId, sourceName, rehydrate) {
     log('BUNDLE', 'I36: a pending browser audio read cannot start playback after switching profiles',
       ok(!!pendingCard && raceTarget !== sourceId && Array.isArray(createdAfterSwitch) && createdAfterSwitch.length === 0), JSON.stringify(createdAfterSwitch));
     await evalJs(`window.Audio = window.__raceOriginalAudio; window.prompt = window.__raceOriginalPrompt`);
-    await settings();
+    await settings(false);
     await evalJs(`document.querySelector('[data-profile-delete="${raceTarget}"]').click()`);
     await waitFor(`JSON.parse(localStorage.getItem('spellcaster_profiles')).activeProfileId === ${JSON.stringify(sourceId)}`);
     await rehydrate();
@@ -658,6 +661,8 @@ export const bundle = {
       // ---- I1: platform availability -------------------------------------------
       // Browser and native builds expose the same profile transfer controls.
       await evalJs(`window.__ui.openSettings()`);
+      await sleep(100);
+      await evalJs(`window.__ui.openTransfer()`);
       await sleep(800);
       const sectionShown = await evalJs(`window.__ui.section()`);
       log('BUNDLE', 'I1: Export & Import is offered on every platform',
@@ -683,6 +688,8 @@ export const bundle = {
       // I3: the retired destructive mode must not return. Both supported modes
       // remain selectable; no picker or confirmation is invoked for this check.
       await evalJs(`window.__ui.openSettings()`);
+      await sleep(100);
+      await evalJs(`window.__ui.openTransfer()`);
       await sleep(800);
       const modes = await evalJs(`[...document.querySelectorAll('[data-import-mode]')].map(b => b.dataset.importMode)`);
       await evalJs(`window.__ui.mode('merge')`);

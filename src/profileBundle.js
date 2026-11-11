@@ -46,6 +46,7 @@ import { Zip, ZipPassThrough, unzipSync } from 'fflate'
 import { sha256 } from '@noble/hashes/sha2.js'
 import { webUploads } from './webUploads.js'
 import { HOTKEYS_KEY, requireHotkeys } from './hotkeys.js'
+import { MACROS_KEY, requireMacros } from './macros.js'
 import { mergeProfileRecords, summarizeMerge } from './profileMerge.js'
 
 import {
@@ -63,7 +64,7 @@ import {
 // v3 retains record identities/timestamps and deletion markers. Older readers
 // must refuse it: displaying tombstones or stripping them resurrects deletions.
 // v1/v2 bundles remain importable; absent record timestamps mean epoch.
-export const BUNDLE_FORMAT_VERSION = 3
+export const BUNDLE_FORMAT_VERSION = 4
 export const BUNDLE_EXTENSION = '.spellcaster'
 
 /** Zip chunk size. Large enough to matter, small enough to yield. */
@@ -519,6 +520,7 @@ export function buildBundleData({ data, settings, remap }) {
         environmentSounds: rewriteContainerShapes(data.environmentSounds, remap),
         groups: rewriteContainerShapes(data.groups, remap),
         hotkeys: requireHotkeys(data.hotkeys),
+        macros: requireMacros(data.macros),
         settings: {
             boxSize: settings && settings.boxSize != null ? settings.boxSize : 1,
             background: {
@@ -713,6 +715,12 @@ export function parseBundle(bytes) {
     try { data.hotkeys = requireHotkeys(data.hotkeys) } catch {
         throw new BundleError('That bundle contains invalid or unsupported hotkeys. Nothing was imported. Repair them in the exporting app first.', 'invalid-hotkeys')
     }
+    try {
+        if (manifest.formatVersion >= 4 && data.macros == null) throw new Error('Missing macros')
+        data.macros = requireMacros(data.macros)
+    } catch {
+        throw new BundleError('That bundle contains missing, invalid or unsupported macros.', 'invalid-macros')
+    }
 
     const files = new Map()
     for (const file of manifest.files || []) {
@@ -780,6 +788,7 @@ export function pruneUnresolvableSounds(data, manifestFiles) {
         // size and the background theme on every import.
         settings: data.settings,
         hotkeys: requireHotkeys(data.hotkeys),
+        macros: requireMacros(data.macros),
         characters: [],
         environmentSounds: [],
         groups: [],
@@ -886,6 +895,7 @@ function localMergeData(read) {
     return {
         characters: array('ttrpg_characters'), environmentSounds: array('ttrpg_environment'), groups: array('ttrpg_groups'),
         hotkeys: requireHotkeys(read(HOTKEYS_KEY)),
+        macros: requireMacros(read(MACROS_KEY)),
     }
 }
 
@@ -908,11 +918,12 @@ function commitKeys(profileId, { data, settings, normalize, dataVersion, preserv
         environmentSounds: normalize('ttrpg_environment', data.environmentSounds || []),
         groups: normalize('ttrpg_groups', data.groups || []),
         hotkeys: requireHotkeys(data.hotkeys),
+        macros: requireMacros(data.macros),
     }
 
     // Whatever keys the target already had that we are not setting must go, or
     // a stale icon from the previous board survives the import.
-    const written = new Set([HOTKEYS_KEY, 'ttrpg_characters', 'ttrpg_environment', 'ttrpg_groups', 'ttrpg_data_version', 'boxSize', 'backgroundSettings', 'ttrpg_characters_icon', 'ttrpg_environment_icon'])
+    const written = new Set([HOTKEYS_KEY, MACROS_KEY, 'ttrpg_characters', 'ttrpg_environment', 'ttrpg_groups', 'ttrpg_data_version', 'boxSize', 'backgroundSettings', 'ttrpg_characters_icon', 'ttrpg_environment_icon'])
     const values = {}
     for (const key of profileKeys(profileId)) {
         if (!preserveLocal && !written.has(key)) values[key] = null
@@ -922,6 +933,9 @@ function commitKeys(profileId, { data, settings, normalize, dataVersion, preserv
     values.ttrpg_environment = JSON.stringify(normalized.environmentSounds)
     values.ttrpg_groups = JSON.stringify(normalized.groups)
     values[HOTKEYS_KEY] = JSON.stringify(normalized.hotkeys)
+    if (normalized.macros.macros.length || readProfileValue(profileId, MACROS_KEY) !== null) {
+        values[MACROS_KEY] = JSON.stringify(normalized.macros)
+    }
 
     if (preserveLocal) {
         if (dataVersion) values.ttrpg_data_version = dataVersion
@@ -1173,6 +1187,7 @@ export function collectProfileForExport({ characters, environmentSounds, groups,
             environmentSounds: environmentSounds || readJson('ttrpg_environment', []),
             groups: groups || readJson('ttrpg_groups', []),
             hotkeys: requireHotkeys(hotkeys ?? parse(HOTKEYS_KEY)),
+            macros: requireMacros(parse(MACROS_KEY)),
         },
         settings: {
             boxSize: boxSize != null ? boxSize : 1,
