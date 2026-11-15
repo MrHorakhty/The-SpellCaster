@@ -637,12 +637,8 @@ async function main() {
   log('SETTINGS','T1: settings modal opened',settingsOpen?'PASS':'FAIL');
 
   // Theme buttons count
-  const themeCount = await evalJs(`(() => {
-    const modal = document.querySelector('[class*="fixed"][class*="z-50"]');
-    if(!modal) return 0;
-    const themeGrid = modal.querySelector('.grid.grid-cols-3');
-    return themeGrid ? themeGrid.querySelectorAll('button').length : 0;
-  })()`);
+  await evalJs(`window.__settingsTab('Color Theme')`);
+  const themeCount = await evalJs(`[...document.querySelectorAll('[data-settings-theme]')].filter(button => button.offsetWidth).length`);
   log('SETTINGS','T2: 6 theme buttons',themeCount===6?'PASS':'FAIL','count='+themeCount);
 
   // Cycle through all non-default themes
@@ -668,8 +664,13 @@ async function main() {
   log('SETTINGS','T4: Default resets CSS',defaultReset?.key==='default'?'PASS':'FAIL',JSON.stringify(defaultReset));
 
   // Custom color picker
+  await evalJs(`document.querySelector('[aria-label="Add custom color theme"]').click()`);
+  await sleep(100);
   await evalJs(`(() => {
-    const inp = document.querySelector('input[type="color"]');
+    const inp = document.querySelector('dialog[open] input[pattern]');
+    const name = document.querySelector('dialog[open] input[required]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(name,'E2E color');
+    name.dispatchEvent(new Event('input',{bubbles:true}));
     if(!inp) return 'NO';
     const nativeSet = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;
     nativeSet.call(inp,'#123456');
@@ -678,14 +679,15 @@ async function main() {
     return 'OK';
   })()`);
   await sleep(300);
+  await evalJs(`document.querySelector('dialog[open] form').requestSubmit()`);
+  await sleep(300);
   const customColor = await evalJs(`(() => {
     const bs = JSON.parse(localStorage.getItem(window.__pk('backgroundSettings'))||'{}');
     return bs.theme;
   })()`);
   log('SETTINGS','T5: custom color stored',customColor==='#123456'?'PASS':'FAIL',customColor);
 
-  // Background Image tab
-  await evalJs(`(() => { const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Background Image'); if(b) b.click(); return 'OK'; })()`);
+  await evalJs(`window.__settingsTab('Background Image')`);
   await sleep(400);
   // Upload image via CDP
   for (let i = 0; i < 5; i++) {
@@ -712,6 +714,7 @@ async function main() {
   log('SETTINGS','T7: Remove Image clicked',removeImgBtn==='OK'?'PASS':'FAIL');
 
   // Legal & Credits → About modal
+  await evalJs(`window.__settingsTab('General')`);
   const legalBtn = await evalJs(`(() => { const b=[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Legal')); if(b) b.click(); return b?'OK':'NO'; })()`);
   await sleep(500);
   const aboutText = await evalJs(`document.body.innerText`);

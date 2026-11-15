@@ -11252,3 +11252,197 @@ The verified web, Windows and Android results are 439/0/0 (exit 0), 445/0/3
 earlier intermittent playback failures. See PROJECT_STATE.md for the remaining
 work and logs/keep/settings-20261111-233321/ for the verification evidence.
 The two root screenshots remain in the working tree.
+
+
+## 2026-11-15 — Settings layout, launcher recovery and final verification
+
+The user accepted Settings on desktop and Android. Final Web, Windows and
+Android results were 439/0/0, 445/0/3 and 435/0/3. Both native restores
+matched disk. Earlier Android icon failures prompted explicit harness
+readiness and diagnostics; IP8 and IP9 passed on the final run. See the
+current Settings section in Project State for implementation and logs.
+
+<details>
+<summary>Development checkpoints superseded by final verification</summary>
+
+### Settings final verification — in progress
+
+User hand-tested and approved the final mobile sidebar and desktop Settings.
+Pre-change backup 20261115-193821 verified 3,201 files. Updated the icon
+E2E harness to await dismissal and a loaded, confirmable silhouette image,
+and log readiness and coverage on failure. App icon preparation is unchanged.
+Lint, build, coverage, all 15 Node checks, preflight 9/9 and restore 23/23
+passed. Web 20261115-193959 exited 0. Its cleanup stopped the previous
+emulator Vite process 36788 on port 5173. Windows 20261115-195135 is
+running under Explorer 17204 (runner 380, CDP 9224). Android is pending.
+
+### Mobile sidebar selection
+
+Selecting a section keeps the mobile drawer open. Tapping its backdrop
+dismisses it. The shared E2E helper now dismisses the drawer explicitly.
+Focused Edge check at 400 px selected two sections and dismissed the
+drawer, and desktop navigation passed at 1280 px. Lint 0 errors/4 warnings,
+build and coverage passed (all exit 0). Full gate reruns and hand-test for
+this follow-up remain pending. Pre-change backup 20261115-193544 verified
+3,192 files. Final backup verification: `logs/keep/sidebar-backup-20261115-193659.log`.
+
+### Android hand-test launcher recovery
+
+The user confirmed the desktop refinements work. The older standalone app
+could launch but had outdated Settings. Reinstalled the APK from the last
+Android E2E with `adb install -r`, ran `launchers/Run Android.bat`, and
+verified the revised Settings at 411 px, including the mobile sidebar,
+Hotkey Profiles tab and absence of the Windows warning. The older standalone
+package is disabled for emulator user 0, with data retained. The enabled app
+is `com.thespellcaster.mrhorakhty.debug` on emulator-5554. Vite PID 36788
+listens on 5173 and adb reverse maps 5173; diagnostic CDP forward was removed.
+The launcher can restart Vite and recreate the reverse mapping. Recovery
+backup 20261115-192734 verified 3,191 files (161.1 MB).
+Mobile hand-test and Android icon verification remain pending.
+
+### Settings hand-test fixes — Android icon verification and hand-test pending
+
+Pre-change backup 20261115-183759 verified 3,129 files (160.8 MB).
+The user reported desktop Settings worked before these refinements.
+Settings now keeps a fixed viewport-relative frame, overlays a mobile
+sidebar, suppresses Windows availability errors on mobile, and shares
+`src/SoundTargetPicker.jsx` across hotkey and macro flows. Custom color
+opens an app-themed panel with an empty color value. Isolated 1280/400 px
+previews verified dimensions, picker selection and mobile sidebar.
+
+Emulator-5554 had both package IDs. The current dev package
+`com.thespellcaster.mrhorakhty.debug` failed to reach 127.0.0.1:5173.
+The standalone `com.mrhorakhty.thespellcaster.debug` displayed the board.
+Removed only the dev package with `pm uninstall -k --user 0` and verified
+the launcher opens the remaining standalone install. That existing APK
+has its own bundled UI. The launcher also establishes adb reverse if a
+current dev APK is explicitly rebuilt and installed.
+
+Lint 0 errors/4 warnings, Vite and coverage passed. All 15 Node checks
+passed. Standard Android preflight 9/9 and restore 23/23 passed. Optional
+expanded preflight did not pass the native exit fixture while the
+emulator was active. Web run 20261115-184219 stopped with CDP exit 3;
+retry 20261115-184534 passed 439/0/0 (exit 0). Windows run
+20261115-185732 passed 445/0/3 (expected suite and runner exit 1).
+Explorer parent 17204, runner 30424. Cold restore matched 26 keys;
+eight uploads were restored. Android 20261115-190953 had 434/1/3
+(suite 2, runner 1). Settings and macro checks passed. The pre-existing
+sound-icon silhouette parity check IP8 failed again; IP9 passed. The
+runner verified 28 keys from disk and cleaned up its forwarding and
+test process. The emulator remains on with only the standalone package
+installed for user 0; launcher verification brought it to the foreground.
+The changes are uncommitted. Hand-test of these refinements and Android
+icon verification remain pending, so retain the claim.
+Final backup verification: `logs/keep/settings-polish-backup-20261115-192444.log`.
+
+### Grouped Settings follow-up — Android icon checks and hand-test pending
+
+Pre-change backup 20261115-171342 verified 3,075 files (160.4 MB).
+New backups go under the OneDrive desktop folder `The SpellCaster backups`.
+The default ceiling is 180 MB to accommodate the verified project size.
+The user moved the older backups into that folder. If missing, the script recreates it under the existing desktop.
+The Settings sidebar now groups Theme, Controls and Profiles with tabs
+in each panel. Profiles chooses import mode after file selection, Theme
+can save named swatches, and the hotkey picker has collapsible groups
+and target icons on saved rows. Browser previews at 1280/400 confirmed
+tab navigation, swatch persistence, exact help text, deferred import
+dialog, collapsible search results and saved icons. All 15 Node checks
+passed, with the bundle fixture covering named swatches on a bundle round
+trip. Tooling passed preflight 9/9 and restore 23/23. Web suite 439/0/0
+(exit 0). Windows verification 20261115-172841 passed 445/0/3 (suite and
+runner exit 1, expected). Explorer 17204 parented runner 39916. Restore
+matched 25 keys from disk and restored eight upload files. Android CDP
+9225 first pass 20261115-174116 had 434/1/3 (suite 2, runner 1).
+The Settings checks passed; IP8 sound icon silhouette parity failed.
+All 28 keys were restored and verified from disk. Retry 20261115-175632
+also had 434/1/3 (suite 2, runner 1). IP8 passed on retry and IP9 empty
+silhouette preview confirmation failed. Grouped Settings and macro
+checks passed both times. The retry restored and verified 28 keys from
+disk, removed forwarding and stopped its emulator. All test processes
+have ended. Retain the claim. Android icon verification and user hand-test
+remain pending. The Settings and backup changes are uncommitted.
+Backup 20261115-173213 verified 3,115 files (160.6 MB) in the dedicated
+folder. An isolated fixture verified that the script recreates that folder.
+Final backup result: `logs/keep/settings-groups-backup-20261115-181156.log`.
+
+### Settings layout refresh — awaiting user hand-test
+
+Pre-change backup 20261112-224534 verified 2,975 files (159.8 MB) with
+a 180 MB ceiling after the 150 MB default rejected the complete copy.
+The one-panel layout lives in `src/App.jsx:7616` and `src/SettingsTabs.jsx:3`.
+Compact list/editor changes live in `src/MacroSettings.jsx:45` and
+`src/HotkeySettings.jsx`. The icon picker uses a browser popover with responsive
+positioning in `src/index.css:432`.
+
+Isolated Edge previews at 1280 and 400 px verified long names, the narrow
+actions menu, theme swatches, and a four-step draft. The picker did not move
+any step at either width. Vite/Edge preview processes were stopped.
+Lint has 0 errors and 4 warnings, including the two baseline warnings
+duplicated in a preserved log copy. Vite and coverage (47 suites, 578 IDs,
+40 covered shipped features) passed. All 15 Node checks and both Android
+tooling checks passed, including a 19/19 unrestricted snapshot check after
+the sandbox prevented its temporary directory rename.
+
+The first Web run found a stale CSS selector in T2 (438/1/0, suite exit 2).
+The Settings navigation helper now opens the relevant panel before tests
+inspect it. Web rerun 20261112-230310 passed 439/0/0, exit 0. Expanded
+Android preflight passed 16/16 and restore tooling passed 23/23, both exit 0.
+Windows gate 20261112-231507 (Explorer 11568, runner 36720) reported
+434/1/3, suite 2 and runner 1. GS3 could not spawn PowerShell in Explorer's
+PATH. The runner restored all eight uploads and matched the 25 original
+storage keys from disk. An Explorer probe confirmed bundled PowerShell 7.6.9
+works when added to the launcher's process PATH. The full Windows retry
+20261112-232712 (Explorer 11568, runner 36432) passed 445/0/3, suite and
+runner exit 1 (expected WARN baseline). Restore matched the original 25
+storage keys from disk, restored eight uploads, and closed the test app.
+Android gate 20261112-233934 reported 434/1/3, suite 2 and runner 1.
+The Settings and macro suites passed. X14 advanced the board-edge scroll
+but failed the drag cleanup assertion. The original 28 storage keys matched
+from disk after cold restart and the runner removed forwarding and stopped
+the emulator. Android retry 20261112-235437 passed 435/0/3, suite and
+runner exit 1 (expected WARN baseline). X14 passed on retry. The original
+28 keys matched from disk after cold restart, and the runner closed its
+dev session, forwarding and emulator. All Settings test processes have
+ended. Verification captures are in `logs/keep/`; final backup verification
+is captured in `logs/keep/settings-backup-20261113-000935.log`.
+
+The Settings UI, its E2E selector updates, and this handover are in the
+working tree. Retain the claim until the user hand-tests the built app.
+The finishing workflow is pending that hand-test.
+
+### Settings tabs, grouped targets and macro icons
+
+Settings uses independent tab sets for background, controls and profile management
+(src/SettingsTabs.jsx:3, src/App.jsx:7635). Background upload is visible on the image tab.
+Hotkeys and Macros expose help beside their headings. The global toggle has its own
+help. Hotkey target search groups sounds by character/category and parent group, with
+icons before names (src/App.jsx:2807, src/HotkeySettings.jsx:11). Macro icons use the
+collection icon editor and round-trip through saved profiles and both export formats
+(src/macros.js:28). Assign hotkey opens a preselected draft (src/MacroSettings.jsx:55) and
+is disabled while an existing hotkey draft is open. Tab changes retain drafts.
+
+Pre-change backup 20261111-231409 verified 2794/2794, 144.1 MB, exit 0.
+Checks in logs/settings-checks-*.log and logs/settings-snapshot-host-*.log.
+Lint 0 errors, 4 warnings (two archived duplicates), build and coverage exit 0.
+All 15 Node checks passed after the snapshot host retry (19/19). Android preflight
+16/16 (host fixtures) and restore 23/23 passed, both exit 0. First browser
+run was blocked by sandbox CIM access. Initial host suite 438/1/0 (suite exit 2,
+runner 1) caught a stale empty-search assertion. Corrected full web 439/0/0
+(exit 0) at 233321. Windows ran from Explorer 14168. First suite 423/22/3 (exit 2, runner 1)
+lost playback page state mid-suite. Retry 444/1/3 (exit 2, runner 1) isolated
+intermittent Z9 paused loop. Third full suite 445/0/3 (exit 1 expected WARN)
+at 001052 passed the prior failures with no playback changes. All three
+restored 25 keys from disk and eight uploads. Foreground interval ended.
+Android 002307 passed 435/0/3 (exit 1 expected WARN) and verified original
+28 storage keys from disk after a cold restart. Test processes and listeners
+5173/5183/5233/9224/9225/9333 cleared. Coverage 47 suites / 578 test IDs.
+Standalone Windows src-tauri/target/release/app.exe built at 002446 (exit 0),
+40966144 bytes, SHA256 745ABEDA0B62482E3CC1D2195BF2ED7C62F4E46F0C2F08DCD584135BBB53BA68.
+Evidence: logs/keep/settings-20261111-233321/. User hand-tested the standalone
+build and confirmed that saving macro icons and shortcuts works. The Settings
+layout still feels crowded and disorganized. Pause here and revisit the UI
+layout when requested. Checkpoint commit, push and backup pruning authorized. Retain the active claim
+while that work is pending. Latest verified implementation backup
+20261112-003841 contains 2869/2869 files, 144.6 MB, exit 0.
+
+</details>

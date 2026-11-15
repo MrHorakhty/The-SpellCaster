@@ -200,6 +200,26 @@ localStorage.setItem(window.__pk('ttrpg_environment'), JSON.stringify([
 export const PAGE_HELPERS = PROFILE_HELPER + `
 (() => {
   window.__clickText = (t) => { const b=[...document.querySelectorAll('button')].find(x=>x.textContent.trim()===t); if(!b) return 'NO:'+t; b.click(); return 'OK'; };
+  window.__settingsTab = async name => {
+    const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+    const groupName = ['Color Theme','Background Image'].includes(name) ? 'Theme' :
+      ['Hotkeys','Macros','Hotkey Profiles'].includes(name) ? 'Controls' :
+      ['Profiles','Restore Defaults'].includes(name) ? 'Profiles' : 'General';
+    const group = document.querySelector('[data-settings-group="' + groupName + '"]');
+    if (!group) return false;
+    if (!group.offsetWidth && (group.getAttribute('aria-current') !== 'true' || document.querySelector('[data-settings-navigation]')?.getAttribute('aria-expanded') === 'true')) {
+      document.querySelector('[data-settings-navigation]')?.click();
+      await frame();
+    }
+    if (group.offsetWidth) { group.click(); await frame(); }
+    const backdrop = document.querySelector('[aria-label="Close settings sidebar"]');
+    if (backdrop?.offsetWidth) { backdrop.click(); await frame(); }
+    const tab = [...document.querySelectorAll('[data-settings-tab]')].find(button => button.dataset.settingsTab === name);
+    if (!tab) return name === 'General' && group.getAttribute('aria-current') === 'true';
+    tab.click();
+    await frame();
+    return tab.getAttribute('aria-selected') === 'true' && !!document.getElementById(tab.getAttribute('aria-controls'))?.offsetWidth;
+  };
   window.__findText = (t) => [...document.querySelectorAll('button')].find(x=>x.textContent.trim()===t);
   window.__setInput = (name, val) => { const el=document.querySelector('input[name="'+name+'"]'); if(!el) return 'NO:'+name; const s=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; s.call(el, val); el.dispatchEvent(new Event('input',{bubbles:true})); return 'OK'; };
   window.__uploadFile = (sel, path) => (async () => { const doc=await (globalThis.__cdp||{}).eval?null:null; return 'need cdp'; })();

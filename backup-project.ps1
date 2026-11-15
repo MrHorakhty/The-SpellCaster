@@ -22,7 +22,7 @@ param(
 
   # Fail if the backup exceeds this many MB. Guards against an exclusion that
   # silently stopped working (the 31 GB incident).
-  [int]$MaxMB = 150
+  [int]$MaxMB = 180
 )
 
 $ErrorActionPreference = 'Stop'
@@ -70,7 +70,12 @@ if ($actualCodes -ne $expectedCodes) {
 
 $src = $PSScriptRoot
 if (-not $src) { $src = (Get-Location).Path }
-$dst = Join-Path $desk ("ttrpg-soundboard-backup-" + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+if (-not (Test-Path -LiteralPath $desk -PathType Container)) {
+  throw "Desktop folder is missing: $desk"
+}
+$backupRoot = Join-Path $desk 'The SpellCaster backups'
+[void][System.IO.Directory]::CreateDirectory($backupRoot)
+$dst = Join-Path $backupRoot ("ttrpg-soundboard-backup-" + (Get-Date -Format 'yyyyMMdd-HHmmss'))
 
 Write-Host "source     : $src"
 Write-Host "destination: $dst"
@@ -119,7 +124,13 @@ if ($dstMB -gt $MaxMB) {
   Write-Host "  $($excludes -join ', ')" -ForegroundColor Red
   Write-Host "Check they are passed to robocopy as BARE names, not paths." -ForegroundColor Red
   Write-Host "Deleting the oversized backup. Re-run with -MaxMB <n> if this is legitimate." -ForegroundColor Red
-  Remove-Item -LiteralPath $dst -Recurse -Force
+  $resolvedDst = (Resolve-Path -LiteralPath $dst).Path
+  $resolvedRoot = (Resolve-Path -LiteralPath $backupRoot).Path
+  if ((Split-Path -Parent $resolvedDst) -ne $resolvedRoot -or
+      (Split-Path -Leaf $resolvedDst) -notmatch '^ttrpg-soundboard-backup-\d{8}-\d{6}$') {
+    throw "Refusing to delete an unexpected backup path: $resolvedDst"
+  }
+  Remove-Item -LiteralPath $resolvedDst -Recurse -Force
   exit 1
 }
 

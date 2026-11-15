@@ -830,12 +830,8 @@ async function main() {
   const settingsOpen = await evalJs(`!!document.querySelector('[class*="fixed"][class*="z-50"]')`);
   log('SETTINGS','T1: settings modal opened',settingsOpen?'PASS':'FAIL');
 
-  const themeCount = await evalJs(`(() => {
-    const modal = document.querySelector('[class*="fixed"][class*="z-50"]');
-    if(!modal) return 0;
-    const themeGrid = modal.querySelector('.grid.grid-cols-3');
-    return themeGrid ? themeGrid.querySelectorAll('button').length : 0;
-  })()`);
+  await evalJs(`window.__settingsTab('Color Theme')`);
+  const themeCount = await evalJs(`[...document.querySelectorAll('[data-settings-theme]')].filter(button => button.offsetWidth).length`);
   log('SETTINGS','T2: 6 theme buttons',themeCount===6?'PASS':'FAIL','count='+themeCount);
 
   // Cycle through themes
@@ -856,6 +852,7 @@ async function main() {
   log('SETTINGS','T4: Default resets',defaultReset==='default'?'PASS':'FAIL',defaultReset);
 
   // About
+  await evalJs(`window.__settingsTab('General')`);
   const legalBtn = await evalJs(`(() => { const b=[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Legal')); if(b) b.click(); return b?'OK':'NO'; })()`);
   await sleep(500);
   const aboutText = await evalJs(`document.body.innerText`);

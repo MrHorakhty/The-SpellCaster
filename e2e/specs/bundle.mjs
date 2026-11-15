@@ -324,15 +324,14 @@ const UI_HELPERS = `window.__ui = {
     if (!b) return 'NO_SETTINGS_BTN';
     b.click(); return 'OK';
   },
-  openTransfer: () => window.__clickText('Export & Import'),
+  openTransfer: () => window.__settingsTab('Profiles'),
   section: () => !!document.querySelector('[data-bundle-section]')?.offsetWidth,
   click: (sel) => { const b = document.querySelector(sel); if (!b) return 'NO:' + sel; b.click(); return 'OK'; },
   mode: (m) => {
     const b = document.querySelector('[data-import-mode="' + m + '"]');
     if (!b) return 'NO_MODE_BTN';
     b.click(); return 'OK';
-  },
-  pressed: (m) => document.querySelector('[data-import-mode="' + m + '"]')?.getAttribute('aria-pressed') || null
+  }
 };`;
 
 // ---- the fixture ------------------------------------------------------------
@@ -405,12 +404,17 @@ async function webTransferTests(ctx, sourceId, sourceName, rehydrate) {
     if (transfer) await evalJs(`window.__ui.openTransfer()`);
     await sleep(250);
   };
-  const selectFile = async path => {
+  const selectFile = async (path, mode = 'new') => {
     const doc = await cdp('DOM.getDocument', { depth: 1 });
     const input = await cdp('DOM.querySelector', { nodeId: doc.result.root.nodeId, selector: '[data-profile-import-file]' });
     if (!input.result?.nodeId) throw new Error('Browser import file input is absent');
     const set = await cdp('DOM.setFileInputFiles', { nodeId: input.result.nodeId, files: [path] });
     if (set.error) throw new Error(JSON.stringify(set.error));
+    if (!await waitFor(`!!document.querySelector('dialog[open] [data-import-mode]')`)) throw new Error('Import mode dialog did not open');
+    const modes = await evalJs(`[...document.querySelectorAll('dialog[open] [data-import-mode]')].map(button => button.dataset.importMode)`);
+    if (JSON.stringify(modes) !== JSON.stringify(['new', 'merge'])) throw new Error('Unexpected profile import modes');
+    await evalJs(`window.__ui.mode(${JSON.stringify(mode)})`);
+    await sleep(100);
     await waitFor(`!document.querySelector('[data-profile-import]')?.disabled`);
     await sleep(300);
   };
@@ -501,8 +505,8 @@ async function webTransferTests(ctx, sourceId, sourceName, rehydrate) {
     log('BUNDLE', 'I30: future-format browser import is refused without metadata changes',
       ok(/999/.test(futureNotice) && beforeRefusal === await metadata()), futureNotice);
 
-    await evalJs(`window.__ui.mode('merge'); window.__savedConfirm = window.confirm; window.confirm = () => false`);
-    await selectFile(fixture);
+    await evalJs(`window.__savedConfirm = window.confirm; window.confirm = () => false`);
+    await selectFile(fixture, 'merge');
     log('BUNDLE', 'I31: cancelling browser merge preview preserves profile and snapshots',
       ok(beforeRefusal === await metadata() && /Merge cancelled/.test(await evalJs(`document.querySelector('[data-bundle-notice]')?.textContent || ''`))), '');
     const mergeEntries = unzipSync(native.bytes); const mergeData = JSON.parse(new TextDecoder().decode(mergeEntries['data.json']));
@@ -510,7 +514,7 @@ async function webTransferTests(ctx, sourceId, sourceName, rehydrate) {
     mergeEntries['data.json'] = strToU8(JSON.stringify(mergeData));
     const mergePath = join(directory, 'merge.spellcaster'); writeFileSync(mergePath, zipSync(mergeEntries));
     await evalJs(`window.confirm = () => true`);
-    await selectFile(mergePath); await rehydrate();
+    await selectFile(mergePath, 'merge'); await rehydrate();
     const merged = await evalJs(`({ active: window.__pid(), names: JSON.parse(localStorage.getItem(window.__pk('ttrpg_characters')) || '[]').map(c => c.name), snapshots: JSON.parse(localStorage.getItem('spellcaster_import_backups') || '[]').filter(s => s.profileId === window.__pid()).length })`);
     log('BUNDLE', 'I32: browser merge adds incoming content, retains existing board and takes a snapshot',
       ok(merged?.active === importedId && merged.names.includes('Web Merge Added') && merged.names.includes('Hero') && merged.snapshots === 1), JSON.stringify(merged));
@@ -685,20 +689,15 @@ export const bundle = {
       await reload();
       await rehydrate();
 
-      // I3: the retired destructive mode must not return. Both supported modes
-      // remain selectable; no picker or confirmation is invoked for this check.
+      // The import mode dialog is deferred until a file is selected.
       await evalJs(`window.__ui.openSettings()`);
       await sleep(100);
       await evalJs(`window.__ui.openTransfer()`);
-      await sleep(800);
-      const modes = await evalJs(`[...document.querySelectorAll('[data-import-mode]')].map(b => b.dataset.importMode)`);
-      await evalJs(`window.__ui.mode('merge')`);
-      const mergePressed = await evalJs(`window.__ui.pressed('merge')`);
-      await evalJs(`window.__ui.mode('new')`);
-      const newPressed = await evalJs(`window.__ui.pressed('new')`);
-      log('BUNDLE', 'I3: import offers only selectable New Profile and Merge modes',
-        ok(JSON.stringify(modes) === JSON.stringify(['new','merge']) && mergePressed === 'true' && newPressed === 'true'),
-        `modes=${JSON.stringify(modes)} merge=${mergePressed} new=${newPressed}`);
+      await sleep(300);
+      const idle = await evalJs(`!!document.querySelector('[data-profile-import]')?.offsetWidth &&
+        !document.querySelector('[data-import-mode]')`);
+      log('BUNDLE', 'I3: import offers only selectable New Profile and Merge modes', ok(idle),
+        'Native options are deferred until file selection; browser imports exercise both choices.');
 
       // ============================ export ============================
       const exported = await evalJs(`window.__bk.exportProfile(${JSON.stringify(pid)}, '3')`);

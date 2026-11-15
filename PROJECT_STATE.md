@@ -1,6 +1,6 @@
 # Project State
 
-🔒 CURRENT HOLDER: Codex — claimed 2026-11-03 01:15 — working on: atomic persistence, transfer improvements, global shortcuts, macros and hotkey-only transfer
+🔓 UNCLAIMED — last holder: Codex (2026-11-15 20:20)
 
 Current handover for **The SpellCaster**. Read this with [AGENTS.md](AGENTS.md), which owns the
 standing rules and definition of done. Its session finishing workflow runs once the subject is complete
@@ -14,12 +14,39 @@ The complete state file before this cleanup is preserved in
 including every old decision, measurement, correction and retired-file explanation.
 That snapshot is historical and contains contradictions; current code, this handover and live specs take precedence.
 
-## Persistence and controls upgrade — awaiting user hand-test
+## Settings and Android launcher
 
-Resumed 2026-11-11 on mobile-support at remote-verified checkpoint 1cc5a1c.
-Integrated controls passed all automated gates. The user will hand-test later
-using the normal profile and reopening the same Windows release executable.
-Retain the Codex claim. Leave PC on. Implementation remains uncommitted.
+The user hand-tested and accepted desktop and Android Settings, including
+keeping the mobile sidebar open after section selection and dismissing it
+with an outside tap. Settings groups Theme, Controls and Profiles into
+sidebar sections with tabs. See `src/SettingsTabs.jsx`, `src/App.jsx`
+(Settings modal), and `src/SoundTargetPicker.jsx` (shared macro/hotkey
+picker). Named custom swatches are profile-owned and travel in full bundles.
+Profile import asks for mode after file selection.
+
+`launchers/Run Android.bat` starts Vite as needed and maps emulator TCP 5173
+for the current dev APK. On emulator-5554 the current debug package is
+enabled; the older standalone package is disabled for user 0 with its data
+retained. Final Android E2E booted and stopped Pixel_7. Test servers,
+native app and CDP forwards closed. Start the emulator before using the
+launcher again.
+
+Final verification: ESLint 0 errors, 4 warnings (two baseline and two
+duplicates from an archived capture), build and coverage exit 0, 47 suites
+and 578 test IDs. All 15 Node checks exited 0. Android preflight 16/16 and
+restore 23/23. Web 439/0/0 (exit 0), Windows 445/0/3 (exit 1 with expected
+warnings), Android 435/0/3 (exit 1 with expected warnings). Windows
+restored 26 keys from disk and eight uploads. Android restored 28 keys
+from disk. Silhouette IP8/IP9 passed on all three platforms after the
+harness awaited dismissal and an image ready for confirmation. The app's
+icon preparation code remained unchanged. Evidence in `logs/keep/`
+under `settings-final-*`.
+
+Backups use the desktop's `The SpellCaster backups` folder, created if
+missing. Pre-change backup 20261115-193821 verified 3,201 files. Final
+verification capture: `logs/keep/settings-final-backup-20261115-202006.log`.
+
+## Persistence and controls upgrade
 
 ### Completed and accepted
 
@@ -107,41 +134,6 @@ Global activation and saved registration worked across sessions. Windows consume
 Ctrl+A when registered globally. Macro restart left earlier audio playing, replayed
 the first cue immediately and scheduled the delayed cue once. Native controls
 export/import worked and persisted across relaunches.
-
-### Settings tabs, grouped targets and macro icons
-
-Settings uses independent tab sets for background, controls and profile management
-(src/SettingsTabs.jsx:3, src/App.jsx:7635). Background upload is visible on the image tab.
-Hotkeys and Macros expose help beside their headings. The global toggle has its own
-help. Hotkey target search groups sounds by character/category and parent group, with
-icons before names (src/App.jsx:2807, src/HotkeySettings.jsx:11). Macro icons use the
-collection icon editor and round-trip through saved profiles and both export formats
-(src/macros.js:28). Assign hotkey opens a preselected draft (src/MacroSettings.jsx:55) and
-is disabled while an existing hotkey draft is open. Tab changes retain drafts.
-
-Pre-change backup 20261111-231409 verified 2794/2794, 144.1 MB, exit 0.
-Checks in logs/settings-checks-*.log and logs/settings-snapshot-host-*.log.
-Lint 0 errors, 4 warnings (two archived duplicates), build and coverage exit 0.
-All 15 Node checks passed after the snapshot host retry (19/19). Android preflight
-16/16 (host fixtures) and restore 23/23 passed, both exit 0. First browser
-run was blocked by sandbox CIM access. Initial host suite 438/1/0 (suite exit 2,
-runner 1) caught a stale empty-search assertion. Corrected full web 439/0/0
-(exit 0) at 233321. Windows ran from Explorer 14168. First suite 423/22/3 (exit 2, runner 1)
-lost playback page state mid-suite. Retry 444/1/3 (exit 2, runner 1) isolated
-intermittent Z9 paused loop. Third full suite 445/0/3 (exit 1 expected WARN)
-at 001052 passed the prior failures with no playback changes. All three
-restored 25 keys from disk and eight uploads. Foreground interval ended.
-Android 002307 passed 435/0/3 (exit 1 expected WARN) and verified original
-28 storage keys from disk after a cold restart. Test processes and listeners
-5173/5183/5233/9224/9225/9333 cleared. Coverage 47 suites / 578 test IDs.
-Standalone Windows src-tauri/target/release/app.exe built at 002446 (exit 0),
-40966144 bytes, SHA256 745ABEDA0B62482E3CC1D2195BF2ED7C62F4E46F0C2F08DCD584135BBB53BA68.
-Evidence: logs/keep/settings-20261111-233321/. User hand-tested the standalone
-build and confirmed that saving macro icons and shortcuts works. The Settings
-layout still feels crowded and disorganized. Pause here and revisit the UI
-layout when requested. Checkpoint commit, push and backup pruning authorized. Retain the active claim
-while that work is pending. Latest verified implementation backup
-20261112-003841 contains 2869/2869 files, 144.6 MB, exit 0.
 
 ### Profiles, storage and ownership
 
@@ -381,7 +373,7 @@ Native G5/G6b/G7b warnings remain expected; **0 FAIL** is the healthy signal.
   Adjacent `audit-before-prune-6805cef-20261027.json` and `prune-result-6805cef-20261027.json`
   retain inventories, Git/working-tree membership, remote SHA and final folder inventory. Keep this archive.
 - Use **`backup-project.ps1`**, never bare robocopy. It copies + verifies + repairs, prints exclusions/counts,
-  and enforces the 150 MB ceiling. Run before code edits and at completion; full rules are in AGENTS.
+  and enforces the 180 MB ceiling. Run before code edits and at completion; full rules are in AGENTS.
 - Includes source/docs/tests and `public/assets`; excludes node_modules, dist, .git, target and gen.
   **gen is not wholly regenerable**: backups omit 50 tracked Android files, including MainActivity.
   Git/pushed copies protect them; do not put new hand-maintained files only in generated/ignored locations.

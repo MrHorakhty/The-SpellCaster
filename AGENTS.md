@@ -55,7 +55,7 @@ is the case as of `8f06de9`. 💡 The same shape as the `public/assets` lesson: 
 before treating an exclusion as harmless.
 
 The script prints the exclusion list, file count and size on **every run**, and aborts (deleting the
-oversized folder, exit 1) if the result exceeds 150 MB. That guard exists because of a real incident:
+oversized folder, exit 1) if the result exceeds 180 MB. That guard exists because of a real incident:
 `/XD src-tauri\target` was passed as a path instead of a bare name, robocopy silently ignored it, and
 the "backup" was 31 GB / 34,966 files. **Never hand-copy with a bare `robocopy` call** — you get no
 verification and no size check, and it will not notice a lost file.
@@ -63,7 +63,7 @@ verification and no size check, and it will not notice a lost file.
 If a file is missing from the backup, the script restores it — preferring the **working tree** copy when
 that file has uncommitted edits, falling back to `git show HEAD:` when clean.
 
-Backup location format: `C:\Users\emire\OneDrive\Masaüstü\ttrpg-soundboard-backup-<YYYYMMDD-HHMMSS>`
+Backup location format: `C:\Users\emire\OneDrive\Masaüstü\The SpellCaster backups\ttrpg-soundboard-backup-<YYYYMMDD-HHMMSS>`
 
 ### Known: antivirus quarantines `e2e\e2e-full.ps1` from backup folders
 Bitdefender detects it as `CMD:Heur.BZC.PZQ.Boxter.949` and deletes the **copy** in the OneDrive backup
@@ -112,6 +112,8 @@ $desk = 'C:\Users\emire\OneDrive\Masa' + [char]0x00FC + 'st' + [char]0x00FC   # 
 ```powershell
 ($desk.ToCharArray() | ForEach-Object { [int]$_ }) -join ','   # must be 77,97,115,97,252,115,116,252
 ```
+
+The backup script recreates the dedicated folder if it is missing. Retention checks use that folder.
 
 ## Permanent instruction: keep `PROJECT_STATE.md` up to date
 

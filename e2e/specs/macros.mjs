@@ -9,7 +9,7 @@ export const macros = {
             await evalJs(`document.querySelector(${JSON.stringify(selector)})?.click()`)
             await sleep(100)
         }
-        const tab = label => click(`[role="tab"][data-settings-tab="${label}"]`)
+        const tab = label => evalJs(`window.__settingsTab(${JSON.stringify(label)})`)
         const tap = async selector => {
             const point = await evalJs(`(() => {
                 const node = document.querySelector(${JSON.stringify(selector)})
@@ -50,18 +50,13 @@ export const macros = {
         await ctx.closeDrawer()
         await click('button[title="Settings"]')
         const backgroundTabs = await evalJs(`(async () => {
-            const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve))
             const upload = document.querySelector('#background-image-upload')
             const panel = upload?.closest('[role=tabpanel]')
             const before = panel?.hidden
-            window.__clickText('Background Image')
-            await nextFrame()
+            await window.__settingsTab('Background Image')
             const image = panel?.hidden === false
-            window.__clickText('Custom Color Theme')
-            await nextFrame()
-            const custom = [...document.querySelectorAll('input[type=color]')].some(node => node.offsetWidth)
-            window.__clickText('Color Theme')
-            await nextFrame()
+            await window.__settingsTab('Color Theme')
+            const custom = !!document.querySelector('[aria-label="Add custom color theme"]')?.offsetWidth
             return before && image && custom && panel.hidden
         })()`)
         log('MACRO', 'MC11: background tabs show the image upload and custom color in their own panels', backgroundTabs)
@@ -75,9 +70,11 @@ export const macros = {
             return option?.title
         })()`)
         await set('[data-macro-name]', 'Timed cues')
-        await set('[data-macro-sound]', 'mc_a')
+        await click('fieldset:nth-of-type(1) [data-macro-sound]')
+        await click('[data-macro-sound-option="mc_a"]')
         await click('[data-macro-add-step]')
-        await set('fieldset:nth-of-type(2) [data-macro-sound]', 'mc_b')
+        await click('fieldset:nth-of-type(2) [data-macro-sound]')
+        await click('[data-macro-sound-option="mc_b"]')
         await set('fieldset:nth-of-type(2) [data-macro-delay]', '1.5')
         await click('[data-macro-save]')
         const saved = (await read('ttrpg_macros'))?.macros?.[0]
@@ -90,6 +87,11 @@ export const macros = {
         log('MACRO', 'MC2: repeat keeps playing audio and reschedules the final step once',
             await count('mc_a') === 2 && await count('mc_b') === 1 && audioState?.[0]?.paused === false,
             JSON.stringify(audioState))
+        await evalJs(`(() => {
+            const actions = document.querySelector('[data-macro-row] button[aria-expanded]')
+            if (actions?.offsetWidth) actions.click()
+        })()`)
+        await sleep(100)
         await evalJs(`window.__clickText('Assign hotkey')`)
         await sleep(100)
         const preselected = await evalJs(`document.querySelector('[data-hotkey-macro]')?.getAttribute('aria-pressed') === 'true'`)
@@ -119,7 +121,7 @@ export const macros = {
         log('MACRO', 'MC4: persisted shortcut starts its macro and Stop All cancels the delayed cue', started === 1 && await count('mc_b') === 0)
 
         await click('button[title="Settings"]')
-        await tab('Import/Export')
+        await tab('Hotkey Profiles')
         log('MACRO', 'MC5: controls export and import are available in settings', await evalJs(`[...document.querySelectorAll('[data-controls-file] button')].some(node => node.offsetWidth && node.textContent === 'Import controls')`))
         if (!isTauri) {
             const before = await read('ttrpg_hotkeys')

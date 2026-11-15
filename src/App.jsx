@@ -1,5 +1,5 @@
-import { SettingsTabs } from './SettingsTabs.jsx'
-import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { SettingsDialog, SettingsTabs } from './SettingsTabs.jsx'
+import { useState, useEffect, useLayoutEffect, useMemo, useRef, useId } from 'react'
 import IconPrepDialog from './IconPrepDialog.jsx'
 import HotkeySettings from './HotkeySettings.jsx'
 import MacroSettings from './MacroSettings.jsx'
@@ -172,7 +172,9 @@ const isEmojiIcon = (value) => !value || !Object.hasOwn(ICON_MAP, value)
 
 // Collapsible icon picker used by the Add/Edit Group, Character and Category
 // modals. Kept collapsed by default so those modals stay the size they are now.
-const IconPicker = ({ value, fallback, onChange }) => {
+const IconPicker = ({ value, fallback, onChange, compact = false }) => {
+    const pickerId = useId()
+    const pickerRef = useRef(null)
     const [expanded, setExpanded] = useState(false)
     const [tab, setTab] = useState(() => (isEmojiIcon(value) ? 'emoji' : 'lucide'))
 
@@ -184,9 +186,21 @@ const IconPicker = ({ value, fallback, onChange }) => {
         setExpanded(!expanded)
     }
 
+    const positionPicker = event => {
+        setTab(isEmojiIcon(value) ? 'emoji' : 'lucide')
+        const anchor = event.currentTarget.getBoundingClientRect()
+        const picker = pickerRef.current
+        picker.style.setProperty('--picker-right', `${Math.max(12, window.innerWidth - anchor.right)}px`)
+        picker.style.setProperty('--picker-top', `${anchor.bottom + 6}px`)
+    }
+
     return (
         <div>
-            <div className="flex items-center gap-2">
+            {compact ? <button type="button" popoverTarget={pickerId} onClick={positionPicker}
+                className="flex h-10 items-center gap-2 rounded-md border border-dark-600 px-2 text-sm hover:bg-dark-700">
+                <span data-icon-preview={value || ''}>{renderIcon(value, { size: 16, fallback })}</span>
+                Choose Icon
+            </button> : <div className="flex items-center gap-2">
                 <div
                     className="w-12 h-12 shrink-0 flex items-center justify-center bg-dark-700 border border-dark-600 rounded-lg"
                     data-icon-preview={value || ''}
@@ -214,22 +228,27 @@ const IconPicker = ({ value, fallback, onChange }) => {
                         </button>
                     )}
                 </div>
-            </div>
+            </div>}
 
-            {expanded && (
-                <div className="mt-3">
+            {(expanded || compact) && (
+                <div ref={pickerRef} id={compact ? pickerId : undefined} popover={compact ? 'auto' : undefined}
+                    className={compact ? 'settings-icon-picker border border-dark-600 bg-dark-800 p-3 text-white shadow-xl' : 'mt-3'}>
+                    {compact && value && <button type="button" className="mb-2 text-sm text-slate-300 hover:text-white"
+                        onClick={() => { onChange(''); pickerRef.current.hidePopover() }}>Clear icon</button>}
                     <div className="flex mb-2 rounded-lg overflow-hidden border border-dark-600">
                         <button
                             type="button"
                             onClick={() => setTab('emoji')}
-                            className={`flex-1 px-3 py-1.5 text-xs font-medium transition-colors ${tab === 'emoji' ? 'bg-lime-600 text-white' : 'bg-dark-700 text-slate-300 hover:bg-dark-600'}`}
+                            aria-pressed={tab === 'emoji'}
+                            className={`flex-1 px-3 py-1.5 text-xs font-medium transition-colors ${tab === 'emoji' ? (compact ? 'bg-dark-600 text-white' : 'bg-lime-600 text-white') : 'bg-dark-700 text-slate-300 hover:bg-dark-600'}`}
                         >
                             Emoji
                         </button>
                         <button
                             type="button"
                             onClick={() => setTab('lucide')}
-                            className={`flex-1 px-3 py-1.5 text-xs font-medium transition-colors ${tab === 'lucide' ? 'bg-lime-600 text-white' : 'bg-dark-700 text-slate-300 hover:bg-dark-600'}`}
+                            aria-pressed={tab === 'lucide'}
+                            className={`flex-1 px-3 py-1.5 text-xs font-medium transition-colors ${tab === 'lucide' ? (compact ? 'bg-dark-600 text-white' : 'bg-lime-600 text-white') : 'bg-dark-700 text-slate-300 hover:bg-dark-600'}`}
                         >
                             Icons
                         </button>
@@ -243,7 +262,7 @@ const IconPicker = ({ value, fallback, onChange }) => {
                                         <button
                                             key={e}
                                             type="button"
-                                            onClick={() => onChange(e)}
+                                            onClick={() => { onChange(e); if (compact) pickerRef.current.hidePopover() }}
                                             className={`min-h-[40px] flex items-center justify-center rounded-lg text-xl transition-colors hover:bg-dark-600 ${value === e ? 'ring-2 ring-lime-500 bg-dark-600' : ''}`}
                                             title={e}
                                             aria-label={`Icon ${e}`}
@@ -263,7 +282,7 @@ const IconPicker = ({ value, fallback, onChange }) => {
                                             <button
                                                 key={name}
                                                 type="button"
-                                                onClick={() => onChange(name)}
+                                                onClick={() => { onChange(name); if (compact) pickerRef.current.hidePopover() }}
                                                 className={`min-h-[40px] flex items-center justify-center rounded-lg transition-colors hover:bg-dark-600 ${value === name ? 'ring-2 ring-lime-500 bg-dark-600' : ''}`}
                                                 title={name}
                                                 aria-label={`Icon ${name}`}
@@ -1101,7 +1120,8 @@ function AppBoard() {
     const [bundleBusy, setBundleBusy] = useState(null)          // null | 'export' | 'import'
     const [bundleNotice, setBundleNotice] = useState('')
     const webImportRef = useRef(null)
-    const [importMode, setImportMode] = useState('new')          // 'new' | 'merge'
+    const [profileImport, setProfileImport] = useState(null)
+    const [customThemeDraft, setCustomThemeDraft] = useState(null)
 
     // A hung Tauri IPC cannot be aborted - there is no handle for it, and
     // `abort()` is not offered on the plugin calls we make. So the honest fix is
@@ -1254,7 +1274,22 @@ function AppBoard() {
         }
     }
 
-    const handleImportProfile = async (selectedFile = null) => {
+    const chooseProfileImport = async () => {
+        setBundleNotice('')
+        if (!isTauri) {
+            webImportRef.current?.click()
+            return
+        }
+        try {
+            const path = await pickOpenPath()
+            if (path) setProfileImport(path)
+        } catch (error) {
+            setBundleNotice(error.message || String(error))
+        }
+    }
+
+    const handleImportProfile = async (selectedFile, importMode) => {
+        setProfileImport(null)
         if (bundleBusy) return
         setBundleNotice('')
 
@@ -1265,11 +1300,7 @@ function AppBoard() {
         try {
             let bytes
             if (isTauri) {
-                const path = await pickOpenPath()
-                if (!path) {
-                    setBundleNotice('Import cancelled, nothing was changed.')
-                    return
-                }
+                const path = selectedFile
                 const { readFile } = await import('@tauri-apps/plugin-fs')
                 await grantPickedPath(path)
                 bytes = await runBundleStep(() => readFile(path), 'Reading the bundle')
@@ -1675,7 +1706,7 @@ function AppBoard() {
     })
 
     // Settings modal state
-    const [controlsTab, setControlsTab] = useState('Hotkeys')
+    const [settingsSection, setSettingsSection] = useState('Hotkeys')
     const [hotkeyDraft, setHotkeyDraft] = useState(null)
     const [showSettingsModal, setShowSettingsModal] = useState(false)
     const [showAboutModal, setShowAboutModal] = useState(false)
@@ -3543,8 +3574,17 @@ function AppBoard() {
         }))
     }
 
+    const renderSettingsSoundIcon = sound => {
+        const SoundIcon = getSoundIcon(sound.type)
+        return sound.icon ? <img alt="" className="h-4 w-4 shrink-0 object-contain"
+            src={tintedIcons[`${sound.icon}|${sound.color || 'default'}|${sound.brightness || 1}`] || loadedIcons[sound.icon] || `/assets/${sound.icon}`} /> :
+            <SoundIcon size={16} className="shrink-0" aria-hidden="true" />
+    }
+
     const openSettingsModal = () => {
-        setControlsTab('Hotkeys')
+        setProfileImport(null)
+        setCustomThemeDraft(null)
+        setSettingsSection('Hotkeys')
         setHotkeyDraft(null)
         const savedSettings = readProfileValue(activeProfileId, 'backgroundSettings')
         if (savedSettings) {
@@ -3567,20 +3607,19 @@ function AppBoard() {
         setShowRestoreConfirm(false)
     }
 
-    const handleBackgroundSettingsChange = (key, value) => {
-        const newSettings = {
-            ...backgroundSettingsRef.current,
-            [key]: value
-        }
+    const updateBackgroundSettings = changes => {
+        const newSettings = { ...backgroundSettingsRef.current, ...changes }
         backgroundSettingsRef.current = newSettings
         setBackgroundSettings(newSettings)
         applyBackgroundSettings(newSettings)
         try {
             writeProfileValue(activeProfileId, 'backgroundSettings', JSON.stringify(newSettings))
         } catch (err) {
-            console.error('Failed to save background settings:', err)
+            reportSaveFailure('background settings', err)
         }
     }
+
+    const handleBackgroundSettingsChange = (key, value) => updateBackgroundSettings({ [key]: value })
 
     const handleBoxSizeChange = (newSize) => {
         setBoxSize(newSize)
@@ -5698,7 +5737,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                     )}
                     {globalShortcutErrors.length > 0 && <div role="alert" data-global-shortcut-error className="flex items-center gap-3 px-4 py-2 bg-amber-900 text-amber-100">
                         <p className="flex-1 min-w-0 text-sm break-words">{globalShortcutErrors[0][1]}</p>
-                        <button className="min-h-[44px] px-3 rounded-lg bg-dark-800 shrink-0 text-sm" onClick={() => setShowSettingsModal(true)}>Review hotkeys</button>
+                        <button className="min-h-[44px] px-3 rounded-lg bg-dark-800 shrink-0 text-sm" onClick={() => { setSettingsSection('Hotkeys'); setShowSettingsModal(true) }}>Review hotkeys</button>
                     </div>}
                     {/* Save failure banner: a failed localStorage write is otherwise invisible */}
                     {saveError && (
@@ -7599,21 +7638,28 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
             {/* Settings Modal */}
             {showSettingsModal && (
                 <div className="fixed inset-0 bg-black/70 flex items-end sm:items-center justify-center z-50 p-0 sm:p-4" style={{ paddingBottom: isMobile ? 'env(safe-area-inset-bottom)' : undefined }}>
-                    <div className={`bg-dark-800 rounded-t-xl sm:rounded-xl w-full sm:max-w-md max-h-[90vh] overflow-y-auto ${isMobile ? 'min-h-[80vh]' : ''}`}>
-                        <div className="p-6">
-                            <div className="flex items-center justify-between mb-6">
+                    <div className={`bg-dark-800 rounded-t-xl sm:rounded-xl w-full sm:max-w-5xl h-[88dvh] sm:h-[min(42rem,88dvh)] flex flex-col overflow-hidden`}>
+                        <div className="flex min-h-0 flex-1 flex-col">
+                            <div className="flex items-center justify-between border-b border-dark-700 px-4 py-3 sm:px-6">
                                 <h2 className="text-xl font-bold">Settings</h2>
                                 <button
-                                    data-settings-close
+                                    data-settings-close aria-label="Close Settings"
                                     onClick={() => setShowSettingsModal(false)}
                                     className="p-1 hover:bg-dark-700 rounded-lg"
                                 >
-                                    <X size={20} />
+                                    <X size={20} /><span className="sr-only">Close Settings</span>
                                 </button>
                             </div>
 
-                            <div className="space-y-6">
-                                <div className="pb-4 border-b border-dark-700">
+                            <SettingsTabs label="Settings sections" value={settingsSection} onChange={setSettingsSection}
+                                groups={[
+                                    { label: 'General', tabs: ['General'] },
+                                    { label: 'Theme', tabs: ['Color Theme', 'Background Image'] },
+                                    { label: 'Controls', tabs: ['Hotkeys', 'Macros', 'Hotkey Profiles'] },
+                                    { label: 'Profiles', tabs: ['Profiles', 'Restore Defaults'] },
+                                ]}>
+                                <div className="space-y-3">
+                                <div className="pb-3 border-b border-dark-700">
                                     <div className="flex items-center justify-between gap-4">
                                         <span className="text-sm font-medium">Animate Sound Reordering</span>
                                         <button type="button" role="switch" aria-label="Animate Sound Reordering" data-reorder-animation
@@ -7631,32 +7677,52 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                         </button>
                                     </div>
                                 </div>
-                                <h3 className="text-lg font-medium">Background Type</h3>
-                                <SettingsTabs label="Background Type" tabs={['Color Theme', 'Background Image', 'Custom Color Theme']}
-                                    initial={backgroundSettings.type === 'image' ? 'Background Image' :
-                                        backgroundSettings.theme?.startsWith('#') ? 'Custom Color Theme' : 'Color Theme'}
-                                    onChange={tab => handleBackgroundSettingsChange('type', tab === 'Background Image' ? 'image' : 'color')}>
                                 <div>
-                                    <div className="grid grid-cols-3 gap-3">
-                                        {Object.entries(predefinedThemes).map(([key, theme]) => (
+                                    <button
+                                        onClick={() => {
+                                            setShowSettingsModal(false)
+                                            setShowAboutModal(true)
+                                        }}
+                                        data-settings-legal
+                                        className="flex min-h-10 items-center gap-2 rounded-md px-2 text-sm text-slate-300 hover:bg-dark-700"
+                                    >
+                                        <Info size={16} />
+                                        <span>Legal &amp; Credits</span>
+                                    </button>
+                                </div>
+                                </div>
+                                <div>
+                                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                                        {Object.entries({
+                                            ...predefinedThemes,
+                                            ...(backgroundSettings.theme?.startsWith('#') ? {
+                                                [backgroundSettings.theme]: { name: backgroundSettings.theme, primary: backgroundSettings.theme },
+                                            } : {}),
+                                            ...Object.fromEntries((Array.isArray(backgroundSettings.customThemes) ? backgroundSettings.customThemes : []).map(({ name, color }) => [color, { name, primary: color }])),
+                                        }).map(([key, theme]) => (
                                             <button
                                                 key={key}
                                                 onClick={() => {
                                                     handleBackgroundSettingsChange('theme', key)
                                                     handleBackgroundSettingsChange('type', 'color')
                                                 }}
-                                                className={`p-3 rounded-lg transition-colors text-center ${backgroundSettings.theme === key
-                                                    ? 'bg-lime-600 text-white'
-                                                    : 'bg-dark-700 text-slate-300 hover:bg-dark-600'
+                                                data-settings-theme={key}
+                                                aria-pressed={backgroundSettings.theme === key && backgroundSettings.type === 'color'}
+                                                className={`flex min-h-11 items-center gap-2 rounded-lg border px-2 text-left text-sm hover:bg-dark-700 ${backgroundSettings.theme === key && backgroundSettings.type === 'color'
+                                                    ? 'border-lime-500/70 text-white'
+                                                    : 'border-dark-600 text-slate-300'
                                                     }`}
                                             >
                                                 <div
-                                                    className="w-8 h-8 rounded-full mx-auto mb-2 border-2 border-white/20"
+                                                    className="h-5 w-5 shrink-0 rounded-full border border-white/30"
                                                     style={{ backgroundColor: theme.primary }}
                                                 />
                                                 {theme.name}
                                             </button>
                                         ))}
+                                        <button type="button" aria-label="Add custom color theme"
+                                            className="min-h-11 rounded-lg border border-dashed border-dark-600 text-lg text-slate-300 hover:bg-dark-700"
+                                            onClick={() => setCustomThemeDraft({ name: '', color: '', hue: 0, saturation: 70, lightness: 35 })}>+</button>
                                     </div>
                                 </div>
 
@@ -7704,6 +7770,12 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                 className="w-full h-32 bg-cover bg-center rounded-lg border border-dark-600"
                                                 style={{ backgroundImage: `url(${backgroundSettings.imagePreview})` }}
                                             />
+                                            <div className="mt-2 flex flex-wrap gap-2">
+                                            {backgroundSettings.type !== 'image' && <button type="button"
+                                                onClick={() => handleBackgroundSettingsChange('type', 'image')}
+                                                className="min-h-10 rounded-md bg-lime-600 px-3 text-sm font-medium text-white hover:bg-lime-700">
+                                                Use image
+                                            </button>}
                                             <button
                                                 onClick={() => {
                                                     handleBackgroundSettingsChange('imagePreview', '')
@@ -7711,10 +7783,11 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                     handleBackgroundSettingsChange('type', 'color')
                                                     handleBackgroundSettingsChange('theme', 'default')
                                                 }}
-                                                className="mt-2 w-full px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors font-medium"
+                                                className="min-h-10 rounded-md px-3 text-sm text-slate-300 hover:bg-dark-700"
                                             >
                                                 Remove Image
                                             </button>
+                                            </div>
                                         </div>
                                     ) : (
                                         !backgroundSettings.isLoading && backgroundSettings.type === 'image' && (
@@ -7725,53 +7798,25 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                     )}
                                 </div>
 
-                                {/* Custom Color Picker */}
-                                <div>
-                                    <div className="flex items-center space-x-3">
-                                        <span className="text-sm text-slate-400">Custom Color:</span>
-                                        <input
-                                            type="color"
-                                            value={backgroundSettings.color}
-                                            onChange={(e) => {
-                                                handleBackgroundSettingsChange('theme', e.target.value)
-                                                handleBackgroundSettingsChange('type', 'color')
-                                            }}
-                                            className="w-12 h-8 rounded border border-dark-600 cursor-pointer"
-                                        />
-                                        <span className="text-sm text-slate-400">
-                                            {backgroundSettings.theme !== 'default' && !predefinedThemes[backgroundSettings.theme] ? backgroundSettings.theme : 'Select a color'}
-                                        </span>
-                                    </div>
-                                </div>
-
-                                </SettingsTabs>
-
-                                <SettingsTabs label="Controls" value={controlsTab} onChange={setControlsTab} tabs={['Hotkeys', 'Macros', 'Import/Export']}>
                                 <HotkeySettings state={hotkeyState} targets={hotkeyTargetList} onSave={saveHotkeys} createId={() => mintId('hk')} globalState={globalHotkeys}
-                                    active={controlsTab === 'Hotkeys'} draft={hotkeyDraft} setDraft={setHotkeyDraft}
+                                    mobile={isMobile} active={settingsSection === 'Hotkeys'} draft={hotkeyDraft} setDraft={setHotkeyDraft}
                                     renderIcon={(icon, isMacro) => {
                                         const DefaultIcon = isMacro ? Music : Folder
                                         return renderIcon(icon, { fallback: <DefaultIcon size={16} className="shrink-0" aria-hidden="true" /> })
-                                    }} renderSoundIcon={sound => {
-                                        const SoundIcon = getSoundIcon(sound.type)
-                                        return sound.icon ? <img alt="" className="h-4 w-4 shrink-0 object-contain"
-                                            src={tintedIcons[`${sound.icon}|${sound.color || 'default'}|${sound.brightness || 1}`] || loadedIcons[sound.icon] || `/assets/${sound.icon}`} /> :
-                                            <SoundIcon size={16} className="shrink-0" aria-hidden="true" />
-                                    }} />
+                                    }} renderSoundIcon={renderSettingsSoundIcon} />
                                 <MacroSettings state={macroState} sounds={soundTargets} running={macroRuns.running} runtimeError={macroRuns.error} onRun={macroRuns.run}
                                     onCancel={macroRuns.cancel} onSave={saveMacros} createId={() => mintId('macro')}
-                                    renderIcon={icon => renderIcon(icon, { fallback: <Music size={16} className="shrink-0" aria-hidden="true" /> })} IconEditor={CollectionIconEditor}
+                                    renderIcon={icon => renderIcon(icon, { fallback: <Music size={16} className="shrink-0" aria-hidden="true" /> })} IconEditor={IconPicker} bindings={hotkeyState.payload.bindings} renderSoundIcon={renderSettingsSoundIcon}
+                                    renderGroupIcon={icon => renderIcon(icon, { fallback: <Folder size={16} className="shrink-0" aria-hidden="true" /> })}
                                     assignDisabled={!!hotkeyDraft || hotkeyState.locked}
                                     onAssign={macro => {
                                         setHotkeyDraft({ targetKey: `macro:${macro.id}` })
-                                        setControlsTab('Hotkeys')
+                                        setSettingsSection('Hotkeys')
                                     }} />
                                 <ControlFileSettings native={isTauri} busy={!!bundleBusy} onExport={exportControls}
                                     onRead={readControlBytes} onPreview={previewControls} onApply={applyControls} />
 
-                                </SettingsTabs>
 
-                                <SettingsTabs label="Profile management" tabs={['Profiles', 'Export & Import', 'Restore Defaults']}>
                                 <div className="pt-4 border-t border-dark-700" data-profiles-section>
                                     <p className="text-xs text-slate-400 mb-3">
                                         Each profile keeps its own characters, categories, groups, settings and uploaded
@@ -7796,7 +7841,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                         <button
                                                             onClick={() => handleSwitchProfile(profile.id)}
                                                             data-profile-switch={profile.id}
-                                                            className="px-3 py-1 text-xs font-medium rounded bg-lime-600 hover:bg-lime-700 text-white transition-colors"
+                                                            className="px-3 py-1 text-xs font-medium rounded border border-dark-600 text-slate-300 hover:bg-dark-600 transition-colors"
                                                         >
                                                             Switch
                                                         </button>
@@ -7849,21 +7894,21 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                         <p data-profile-notice className="text-xs text-slate-400 mt-2">{profileNotice}</p>
                                     )}
 
-                                </div>
                                         <div className="pt-4 border-t border-dark-700" data-bundle-section>
                                             <p className="text-xs text-slate-400 mb-3">
                                                 Move a board between devices as one file. Nothing is uploaded
                                                 anywhere, the file goes wherever you save it.
                                             </p>
 
+                                            <div className="flex gap-2">
                                             <button
                                                 onClick={handleExportProfile}
                                                 disabled={bundleBusy !== null}
                                                 data-profile-export
-                                                className="w-full px-4 py-2 bg-dark-700 hover:bg-dark-600 disabled:opacity-50 text-slate-300 rounded-lg transition-colors font-medium flex items-center justify-center space-x-2"
+                                                className="min-w-0 flex-1 px-2 py-2 text-sm bg-dark-700 hover:bg-dark-600 disabled:opacity-50 text-slate-300 rounded-lg transition-colors font-medium flex items-center justify-center space-x-2"
                                             >
                                                 <Download size={16} />
-                                                <span>{bundleBusy === 'export' ? 'Exporting…' : 'Export this profile…'}</span>
+                                                <span>{bundleBusy === 'export' ? 'Exporting…' : 'Export'}</span>
                                             </button>
 
                                             {!isTauri && <input
@@ -7875,42 +7920,21 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                 onChange={event => {
                                                     const file = event.target.files?.[0]
                                                     event.target.value = ''
-                                                    if (file) handleImportProfile(file)
+                                                    if (file) setProfileImport(file)
                                                 }}
                                             />}
 
-                                            <div className="flex gap-2 mt-3 mb-2">
-                                                <button
-                                                    onClick={() => setImportMode('new')}
-                                                    data-import-mode="new"
-                                                    aria-pressed={importMode === 'new'}
-                                                    className={`flex-1 px-3 py-1.5 text-xs font-medium rounded transition-colors ${importMode === 'new' ? 'bg-lime-600 text-white' : 'bg-dark-800 text-slate-400 hover:bg-dark-700'}`}
-                                                >
-                                                    Create a new profile
-                                                </button>
-                                                <button
-                                                    onClick={() => setImportMode('merge')}
-                                                    data-import-mode="merge"
-                                                    aria-pressed={importMode === 'merge'}
-                                                    className={`flex-1 px-3 py-1.5 text-xs font-medium rounded transition-colors ${importMode === 'merge' ? 'bg-lime-600 text-white' : 'bg-dark-800 text-slate-400 hover:bg-dark-700'}`}
-                                                >
-                                                    Merge into this profile
-                                                </button>
-                                            </div>
-
                                             <button
-                                                onClick={() => {
-                                                    if (isTauri) handleImportProfile()
-                                                    else { setBundleNotice(''); webImportRef.current?.click() }
-                                                }}
+                                                onClick={chooseProfileImport}
                                                 disabled={bundleBusy !== null}
                                                 data-profile-import
-                                                className="w-full px-4 py-2 bg-dark-700 hover:bg-dark-600 disabled:opacity-50 text-slate-300 rounded-lg transition-colors font-medium flex items-center justify-center space-x-2"
+                                                className="min-w-0 flex-1 px-2 py-2 text-sm bg-dark-700 hover:bg-dark-600 disabled:opacity-50 text-slate-300 rounded-lg transition-colors font-medium flex items-center justify-center space-x-2"
                                             >
                                                 <Upload size={16} />
-                                                <span>{bundleBusy === 'import' ? 'Importing…' : 'Import a profile…'}</span>
+                                                <span>{bundleBusy === 'import' ? 'Importing…' : 'Import'}</span>
                                             </button>
 
+                                            </div>
                                             {bundleStalled && (
                                                 <div
                                                     data-bundle-stalled
@@ -7935,6 +7959,8 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                             )}
                                         </div>
 
+                                </div>
+
                                 {/* Restore Defaults */}
                                 <div className="pt-4 border-t border-dark-700">
                                     <p className="text-xs text-slate-400 mb-3">
@@ -7950,38 +7976,62 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                     </button>
                                 </div>
 
-                                </SettingsTabs>
 
-                                {/* Close Button */}
-                                <div className="pt-4 border-t border-dark-700">
-                                    <button
-                                        onClick={() => setShowSettingsModal(false)}
-                                        className="px-4 py-2 bg-lime-600 hover:bg-lime-700 text-white rounded-lg transition-colors w-full"
-                                    >
-                                        Close Settings
-                                    </button>
-                                </div>
-
-                                {/* Legal. Last in the list, below Close: it is the only control
-                                    here that leaves Settings for a different modal, and it is
-                                    not something anyone reaches for mid-task. */}
-                                <div className="pt-4 border-t border-dark-700">
-                                    <button
-                                        onClick={() => {
-                                            setShowSettingsModal(false)
-                                            setShowAboutModal(true)
-                                        }}
-                                        data-settings-legal
-                                        className="w-full px-4 py-2 bg-dark-700 hover:bg-dark-600 text-slate-300 rounded-lg transition-colors font-medium flex items-center justify-center space-x-2"
-                                    >
-                                        <Info size={16} />
-                                        <span>Legal &amp; Credits</span>
-                                    </button>
-                                </div>
-                            </div>
+                            </SettingsTabs>
                         </div>
                     </div>
                 </div>
+            )}
+
+            {showSettingsModal && profileImport && (
+                <SettingsDialog title="Import profile" onClose={() => setProfileImport(null)}>
+                    <div className="grid gap-2">
+                        <button type="button" data-import-mode="new" className="rounded-lg bg-lime-600 px-3 py-2 text-white"
+                            onClick={() => handleImportProfile(profileImport, 'new')}>Create a new profile</button>
+                        <button type="button" data-import-mode="merge" className="rounded-lg bg-dark-700 px-3 py-2"
+                            onClick={() => handleImportProfile(profileImport, 'merge')}>Merge into this profile</button>
+                    </div>
+                </SettingsDialog>
+            )}
+            {showSettingsModal && customThemeDraft && (
+                <SettingsDialog title="Add custom color theme" onClose={() => setCustomThemeDraft(null)}>
+                    <form className="space-y-3" onSubmit={event => {
+                        event.preventDefault()
+                        const { name, color } = customThemeDraft
+                        if (!name.trim() || !/^#[0-9a-f]{6}$/i.test(color)) return
+                        const themes = Array.isArray(backgroundSettings.customThemes) ? backgroundSettings.customThemes : []
+                        updateBackgroundSettings({
+                            customThemes: [...themes.filter(theme => theme.color !== color), { name: name.trim(), color }],
+                            theme: color,
+                            type: 'color',
+                        })
+                        setCustomThemeDraft(null)
+                    }}>
+                        <label className="block text-sm">Name
+                            <input required maxLength={50} className="mt-1 block w-full rounded-lg border border-dark-600 bg-dark-900 p-2"
+                                value={customThemeDraft.name} onChange={event => setCustomThemeDraft({ ...customThemeDraft, name: event.target.value })} />
+                        </label>
+                        <div className="space-y-2">
+                            {[
+                                ['hue', 'Hue', 359], ['saturation', 'Saturation', 100], ['lightness', 'Lightness', 100],
+                            ].map(([key, label, max]) => <label key={key} className="block text-sm">{label}
+                                <input type="range" min="0" max={max} value={customThemeDraft[key]} className="block w-full accent-lime-500"
+                                    onChange={event => {
+                                        const draft = { ...customThemeDraft, [key]: Number(event.target.value) }
+                                        const rgb = hslToRgb(draft.hue / 360, draft.saturation / 100, draft.lightness / 100)
+                                        setCustomThemeDraft({ ...draft, color: '#' + rgb.map(channel => Math.round(channel).toString(16).padStart(2, '0')).join('') })
+                                    }} />
+                            </label>)}
+                            <label className="flex items-center gap-2 text-sm">Hex color
+                                <input required pattern="#[0-9a-fA-F]{6}" placeholder="#123456" maxLength={7}
+                                    className="min-w-0 flex-1 rounded-md border border-dark-600 bg-dark-900 p-2"
+                                    value={customThemeDraft.color} onChange={event => setCustomThemeDraft({ ...customThemeDraft, color: event.target.value })} />
+                                <span aria-hidden="true" className="h-7 w-7 rounded border border-dark-600" style={{ backgroundColor: customThemeDraft.color }} />
+                            </label>
+                        </div>
+                        <button type="submit" className="rounded-lg bg-lime-600 px-3 py-2 text-white">Save theme</button>
+                    </form>
+                </SettingsDialog>
             )}
 
             {/* Restore Defaults Confirmation Modal (renders above the Settings modal) */}

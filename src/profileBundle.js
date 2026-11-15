@@ -513,6 +513,14 @@ function rewriteContainerShapes(slice, remap) {
  * what §5.2 and §13 say must never happen. An image background degrades to the
  * theme colour on the importing device, which is the documented behaviour.
  */
+function customThemeSettings(background) {
+    if (!Array.isArray(background.customThemes)) return {}
+    return {
+        customThemes: background.customThemes.filter(theme => typeof theme?.name === 'string' &&
+            theme.name.trim() && theme.name.length <= 50 && /^#[0-9a-f]{6}$/i.test(theme.color)),
+    }
+}
+
 export function buildBundleData({ data, settings, remap }) {
     const background = (settings && settings.background) || {}
     return {
@@ -527,6 +535,7 @@ export function buildBundleData({ data, settings, remap }) {
                 type: background.type === 'image' ? 'color' : (background.type || 'color'),
                 theme: background.theme || 'default',
                 color: background.color || '#84cc16',
+                ...customThemeSettings(background),
             },
             // §4.2 lists both section-icon keys as profile content, but §5.2's
             // settings block did not carry them. Added here so a round trip
@@ -951,6 +960,7 @@ function commitKeys(profileId, { data, settings, normalize, dataVersion, preserv
         type: background.type || 'color',
         theme: background.theme || 'default',
         color: background.color || '#84cc16',
+        ...customThemeSettings(background),
         imageFile: null,
         // The custom background image is NOT synced (§6). An empty string means
         // "no image chosen", which is what the app reads as its fallback.

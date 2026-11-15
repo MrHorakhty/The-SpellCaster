@@ -1,38 +1,13 @@
+import SoundTargetPicker, { targetKey } from './SoundTargetPicker.jsx'
 import { SettingsInfo } from './SettingsTabs.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { emptyHotkeys, hotkeyEventAllowed, hotkeyModifiers, hotkeySignature, hotkeyLabel, resolveHotkey } from './hotkeys.js'
 import { globalChordError, globalSignature, nativeShortcutCode } from './globalKeys.js'
 
-const targetKey = target => target.macroId ? `macro:${target.macroId}` : `sound:${target.soundId}`
-
-export default function HotkeySettings({ state, targets, onSave, createId, globalState = {}, draft, setDraft, active, renderIcon, renderSoundIcon }) {
+export default function HotkeySettings({ state, targets, onSave, createId, globalState = {}, draft, setDraft, active, mobile, renderIcon, renderSoundIcon }) {
     const [recording, setRecording] = useState(false)
     const [notice, setNotice] = useState('')
-    const [query, setQuery] = useState('')
-    const search = query.trim().toLocaleLowerCase()
-    const matchingTargets = targets.filter(entry => entry.label.toLocaleLowerCase().includes(search))
-    const groups = new Map()
-    for (const entry of matchingTargets) {
-        const { container, target } = entry
-        const groupKey = entry.macro ? 'macros' : container.groupId ? `group:${container.groupId}` : JSON.stringify([target.containerType, target.containerId])
-        if (!groups.has(groupKey)) {
-            groups.set(groupKey, {
-                label: entry.macro ? 'Macros' : container.groupName || container.label,
-                icon: container?.groupIcon || (container?.groupName ? undefined : container?.icon),
-                sections: new Map(),
-            })
-        }
-        const sections = groups.get(groupKey).sections
-        const nested = !!container?.groupName
-        const sectionKey = nested ? JSON.stringify([target.containerType, target.containerId]) : ''
-        if (!sections.has(sectionKey)) sections.set(sectionKey, { label: nested ? container.label : '', icon: container?.icon, entries: [] })
-        sections.get(sectionKey).entries.push(entry)
-    }
-    const targetCounts = new Map()
-    for (const entry of targets) {
-        const key = targetKey(entry.target)
-        targetCounts.set(key, (targetCounts.get(key) || 0) + 1)
-    }
+    const targetIcon = entry => entry.macro ? renderIcon(entry.macro.icon, true) : renderSoundIcon(entry.sound)
     const recordButton = useRef(null)
     const addButton = useRef(null)
     const origin = useRef(null)
@@ -46,6 +21,7 @@ export default function HotkeySettings({ state, targets, onSave, createId, globa
         if (!recording || !active) return
         const cancel = () => setRecording(false)
         const key = event => {
+            if (!recordButton.current?.offsetWidth) return
             if (event.key === 'Escape') {
                 event.preventDefault(); event.stopPropagation(); setRecording(false); recordButton.current?.focus(); return
             }
@@ -98,7 +74,7 @@ export default function HotkeySettings({ state, targets, onSave, createId, globa
         if (onSave(next)) { setDraft(null); setNotice('Hotkey saved.'); }
     }
     const button = 'min-h-[44px] px-3 py-2 rounded-lg bg-dark-700 hover:bg-dark-600 text-sm disabled:opacity-40'
-    return <section className="pt-4 border-t border-dark-700 space-y-3" data-hotkeys-section>
+    return <section className="space-y-3" data-hotkeys-section>
         <h3 className="flex items-center gap-1 text-lg font-medium">Hotkeys
             <SettingsInfo label="Hotkey help" lines={[
                 'Can combine with Ctrl, Alt, or Shift.',
@@ -108,24 +84,32 @@ export default function HotkeySettings({ state, targets, onSave, createId, globa
             ]} />
         </h3>
         {error && <div role="alert" className="text-sm text-amber-300">{error}</div>}
-        {globalState.availabilityError && <div role="alert" className="text-sm text-amber-300">{globalState.availabilityError}</div>}
+        {!mobile && globalState.availabilityError && <div role="alert" className="text-sm text-amber-300">{globalState.availabilityError}</div>}
         {state.saveError && <div role="alert" data-hotkey-save-error className="text-sm text-red-300">{state.saveError} Your previous bindings are unchanged. Try saving again.</div>}
         {notice && <p role="status" className="text-sm text-slate-300">{notice}</p>}
         {!payload.bindings.length && <p className="text-sm text-slate-400">No hotkeys assigned.</p>}
         {payload.bindings.map(row => {
             const resolved = resolveHotkey(row, targets)
-            return <div key={row.id} data-hotkey-row={row.id} data-hotkey-code={row.code} className="p-3 rounded-lg bg-dark-900 flex flex-wrap items-center gap-2">
-                <div className="text-sm break-words flex-1 min-w-0"><kbd>{row.label}</kbd> <span className="text-slate-400">({row.code})</span> — {resolved?.sound.name || row.displayName}</div>
-                <p className={`w-full order-last text-xs ${resolved ? 'text-slate-400' : 'text-amber-300'}`} data-hotkey-status>{resolved?.label || 'Unresolved target. Choose a sound or macro to repair this hotkey.'}</p>
-                {row.global && <p className="w-full order-last text-xs text-amber-200" data-global-shortcut-status>{globalState.errors?.[row.id] || (globalState.available ? globalState.paused ? 'Global — paused while settings are open' : globalState.statuses?.[row.id]?.state || 'Global — waiting' : 'Global — in-app only on this platform')}</p>}
-                <div className="flex gap-2">
-                    <button type="button" className={button} data-hotkey-edit disabled={!!draft} onClick={event => { origin.current = event.currentTarget; setDraft({ ...row, targetKey: row.target.unresolved ? '' : targetKey(row.target) }); setQuery(''); setNotice('') }}>Edit / repair</button>
-                    <button type="button" className={button} data-hotkey-remove disabled={!!draft} onClick={() => { if (onSave({ version: 3, bindings: payload.bindings.filter(item => item.id !== row.id) })) addButton.current?.focus() }}>Remove</button>
+            const container = resolved?.container
+            const location = resolved?.macro ? 'Macro' : [container?.groupName, container?.label].filter(Boolean).join(' / ')
+            return <div key={row.id} data-hotkey-row={row.id} data-hotkey-code={row.code} className="border-b border-dark-700 py-2 flex items-start gap-2">
+                <div className="min-w-0 flex-1 py-2 [overflow-wrap:anywhere]">
+                    <p className="flex items-start gap-2 font-medium">
+                        {resolved && <span className="mt-1 shrink-0">{targetIcon(resolved)}</span>}
+                        <span className="min-w-0">{resolved?.sound.name || row.displayName}</span>
+                    </p>
+                    <kbd className="text-xs text-slate-300" title={row.code}>{row.label}</kbd>
+                    <p className={`text-xs ${resolved ? 'text-slate-400' : 'text-amber-300'}`} data-hotkey-status>{resolved ? location : 'Unresolved target. Choose a sound or macro to repair this hotkey.'}</p>
+                    {row.global && <p className="text-xs text-amber-200" data-global-shortcut-status>{globalState.errors?.[row.id] || (globalState.available ? globalState.paused ? 'Global — paused while settings are open' : globalState.statuses?.[row.id]?.state || 'Global — waiting' : 'Global — in-app only on this platform')}</p>}
+                </div>
+                <div className="flex flex-col gap-1 min-[420px]:flex-row">
+                    <button type="button" className="min-h-10 rounded-md px-2 text-sm text-slate-300 hover:bg-dark-700 disabled:opacity-40" data-hotkey-edit disabled={!!draft} onClick={event => { origin.current = event.currentTarget; setDraft({ ...row, targetKey: row.target.unresolved ? '' : targetKey(row.target) }); setNotice('') }}>Edit / repair</button>
+                    <button type="button" className="min-h-10 rounded-md px-2 text-sm text-slate-300 hover:bg-dark-700 disabled:opacity-40" data-hotkey-remove disabled={!!draft} onClick={() => { if (onSave({ version: 3, bindings: payload.bindings.filter(item => item.id !== row.id) })) addButton.current?.focus() }}>Remove</button>
                 </div>
             </div>
         })}
-        <button type="button" ref={addButton} className={button} data-hotkey-add disabled={locked || !!draft} onClick={event => { origin.current = event.currentTarget; setDraft({ id: null, code: '', label: '', targetKey: '' }); setQuery(''); setNotice('') }}>Add hotkey</button>
-        {draft && <div className="p-3 border border-lime-700 rounded-lg space-y-3" data-hotkey-draft>
+        <button type="button" ref={addButton} className={`${button} border border-dark-500`} data-hotkey-add disabled={locked || !!draft} onClick={event => { origin.current = event.currentTarget; setDraft({ id: null, code: '', label: '', targetKey: '' }); setNotice('') }}>+ Add hotkey</button>
+        {draft && <div className="p-3 border border-dark-600 rounded-lg space-y-3" data-hotkey-draft>
             <div className="flex items-center gap-1"><label className="flex items-center gap-2 text-sm min-h-[44px]"><input type="checkbox" data-hotkey-global checked={!!draft.global} disabled={recording || !globalState.available && !draft.global} onChange={event => { setDraft({ ...draft, global: event.target.checked }); setNotice(event.target.checked ? 'Record a Ctrl or Alt combination on Windows. Ctrl+Alt is reserved for AltGr.' : '') }} />Global on Windows</label>
                 <SettingsInfo label="Global shortcut help" lines={[
                     'Global shortcuts work across all apps but may cause conflicts.',
@@ -135,36 +119,11 @@ export default function HotkeySettings({ state, targets, onSave, createId, globa
             </div>
             <button type="button" ref={recordButton} className={button} data-hotkey-record onClick={() => { setRecording(true); setNotice('Hold Ctrl, Alt or Shift if wanted, then press the trigger key. Escape cancels recording.') }}>{recording ? 'Press a key…' : draft.code ? `Key: ${draft.label} (${draft.code}) — record again` : 'Record key'}</button>
             {recording && <button type="button" className={button} onClick={cancelRecording}>Cancel recording</button>}
-            <div className="space-y-2" data-hotkey-picker>
-                <label className="block text-sm">Find a sound or macro
-                    <input type="search" data-hotkey-search className="block w-full mt-1 p-2 bg-dark-700 rounded-lg" placeholder="Search name or location…" value={query} disabled={recording} onChange={event => setQuery(event.target.value)} />
-                </label>
-                <p className="text-xs text-slate-400" role="status">{matchingTargets.length} targets found.</p>
-                <div className="max-h-56 overflow-y-auto space-y-1 rounded-lg border border-dark-700 p-1" aria-label="Matching sounds and macros">
-                    {[...groups].map(([groupKey, group]) => <div key={groupKey} className="space-y-1">
-                        <h4 className="flex items-center gap-2 px-2 py-1 text-sm font-medium">{renderIcon(group.icon)}{group.label}</h4>
-                        {[...group.sections].map(([sectionKey, section]) => <div key={sectionKey} className="space-y-1 pl-2">
-                            {section.label && <h5 className="flex items-center gap-2 px-2 py-1 text-xs text-slate-300">{renderIcon(section.icon)}{section.label}</h5>}
-                            {section.entries.map((entry, index) => {
-                                const key = targetKey(entry.target)
-                                const selected = draft.targetKey === key
-                                const ambiguous = targetCounts.get(key) !== 1
-                                return <button key={index} type="button" data-hotkey-target={entry.target.soundId} data-hotkey-macro={entry.target.macroId}
-                                    disabled={recording || ambiguous} aria-pressed={selected}
-                                    className={`block w-full text-left p-2 rounded-lg disabled:opacity-40 ${selected ? 'bg-lime-900 ring-1 ring-lime-500' : 'bg-dark-800 hover:bg-dark-700'}`}
-                                    onClick={() => setDraft({ ...draft, targetKey: key })}>
-                                    <span className="flex items-center gap-2 text-sm break-words">{entry.macro ? renderIcon(entry.macro.icon, true) : renderSoundIcon(entry.sound)}{entry.sound.name || 'Unnamed sound'}{selected ? ' ✓' : ''}</span>
-                                    {ambiguous && <span className="block text-xs text-slate-400">Duplicate sound ID</span>}
-                                </button>
-                            })}
-                        </div>)}
-                    </div>)}
-                    {!matchingTargets.length && <p className="p-3 text-sm text-slate-400">No sounds or macros match. Try another name or location.</p>}
-                </div>
-                <p className="text-xs text-slate-300" data-hotkey-selection>Selected: {targets.find(entry => targetKey(entry.target) === draft.targetKey)?.label || 'Choose a sound or macro above'}</p>
-            </div>
+            <SoundTargetPicker hotkeys targets={targets} value={draft.targetKey} disabled={recording}
+                renderIcon={renderIcon} targetIcon={targetIcon}
+                onSelect={entry => setDraft({ ...draft, targetKey: targetKey(entry.target) })} />
             <div className="flex gap-2">
-                <button type="button" className={button} data-hotkey-save disabled={recording || !draft.code || !draft.targetKey} onClick={save}>{error ? 'Save repair' : 'Save hotkey'}</button>
+                <button type="button" className="min-h-11 rounded-lg bg-lime-600 px-3 text-sm font-medium text-white hover:bg-lime-700 disabled:opacity-40" data-hotkey-save disabled={recording || !draft.code || !draft.targetKey} onClick={save}>{error ? 'Save repair' : 'Save hotkey'}</button>
                 <button type="button" className={button} data-hotkey-cancel onClick={() => { setRecording(false); setDraft(null); setNotice('') }}>Cancel</button>
             </div>
         </div>}

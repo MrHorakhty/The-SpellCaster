@@ -67,6 +67,24 @@ export const iconprep = {
       })()`);
       const upload = `(${await evalJs('window.__ipUpload.toString()')})`;
       const pixels = `(${await evalJs('window.__ipPixels.toString()')})`;
+      const silhouetteReady = `(() => {
+        const image = document.querySelector('img[data-icon-result]');
+        const confirm = document.querySelector('[data-icon-confirm]');
+        return !!(image?.complete && image.naturalWidth === 256 && confirm && !confirm.disabled);
+      })()`;
+      const silhouetteState = () => evalJs(`(() => {
+        const image = document.querySelector('img[data-icon-result]');
+        return { dialog: document.querySelector('[data-icon-prep]')?.innerText,
+          imageComplete: image?.complete, imageWidth: image?.naturalWidth,
+          confirmDisabled: document.querySelector('[data-icon-confirm]')?.disabled };
+      })()`);
+      const cancelAndUpload = async kind => {
+        await evalJs(`document.querySelector('[data-icon-cancel]').click()`);
+        if (!await waitFor(`!document.querySelector('[data-icon-prep]')`)) {
+          throw new Error('Cancelled icon dialog did not close');
+        }
+        await evalJs(`window.__ipUpload(${JSON.stringify(kind)})`);
+      };
       await evalJs(`window.__ipUpload()`);
       const choice = await waitFor(`document.querySelectorAll('[data-icon-mode]').length===3 && !document.querySelector('[data-icon-mode]:disabled')`);
       log('ICON','IP1: upload offers three choices without a default',choice && await evalJs(`!document.querySelector('[data-icon-confirm]')`) ? 'PASS':'FAIL');
@@ -88,16 +106,20 @@ export const iconprep = {
       await evalJs(`document.querySelector('[data-icon-cancel]').click()`);
       log('ICON','IP7: cancelling processed preview leaves old icon intact',await waitFor(`!document.querySelector('[data-icon-prep]') && document.querySelector('img[alt="Icon preview"]').getAttribute('src')===window.__ipOriginalIcon`) ? 'PASS':'FAIL');
       await evalJs(`window.__ipUpload('light')`);
-      await waitFor(`!!document.querySelector('[data-icon-mode="silhouette"]:not(:disabled)')`);
-      await evalJs(`document.querySelector('[data-icon-mode="silhouette"]').click()`);
-      await waitFor(`!!document.querySelector('[data-icon-result]')`);
-      const light = await evalJs(`window.__ipPixels('[data-icon-result]')`);
-      log('ICON','IP8: opposite background polarity gives same silhouette coverage',Math.abs(light?.coverage-dark?.coverage)<0.005 ? 'PASS':'FAIL');
-      await evalJs(`document.querySelector('[data-icon-cancel]').click(); window.__ipUpload('empty')`);
-      await waitFor(`!!document.querySelector('[data-icon-mode="silhouette"]:not(:disabled)')`);
-      await evalJs(`document.querySelector('[data-icon-mode="silhouette"]').click()`);
-      log('ICON','IP9: empty silhouette is previewed and can be confirmed',await waitFor(`!!document.querySelector('[data-icon-result]') && !document.querySelector('[data-icon-confirm]').disabled`) ? 'PASS':'FAIL');
-      await evalJs(`document.querySelector('[data-icon-cancel]').click(); window.__ipUpload('crop')`);
+      const lightMode = await waitFor(`!!document.querySelector('[data-icon-mode="silhouette"]:not(:disabled)')`);
+      if (lightMode) await evalJs(`document.querySelector('[data-icon-mode="silhouette"]').click()`);
+      const lightReady = lightMode && await waitFor(silhouetteReady);
+      const light = lightReady ? await evalJs(`window.__ipPixels('[data-icon-result]')`) : null;
+      log('ICON','IP8: opposite background polarity gives same silhouette coverage',
+        Math.abs(light?.coverage-dark?.coverage)<0.005 ? 'PASS':'FAIL',
+        JSON.stringify({ dark: dark?.coverage, light: light?.coverage, ...(light ? {} : await silhouetteState()) }));
+      await cancelAndUpload('empty');
+      const emptyMode = await waitFor(`!!document.querySelector('[data-icon-mode="silhouette"]:not(:disabled)')`);
+      if (emptyMode) await evalJs(`document.querySelector('[data-icon-mode="silhouette"]').click()`);
+      const emptyReady = emptyMode && await waitFor(silhouetteReady);
+      log('ICON','IP9: empty silhouette is previewed and can be confirmed',
+        emptyReady ? 'PASS':'FAIL', emptyReady ? '' : JSON.stringify(await silhouetteState()));
+      await cancelAndUpload('crop');
       await waitFor(`!!document.querySelector('[data-icon-mode="crop"]:not(:disabled)')`);
       await evalJs(`document.querySelector('[data-icon-mode="crop"]').click()`);
       await waitFor(`!!document.querySelector('[data-icon-result]')`);

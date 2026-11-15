@@ -101,8 +101,7 @@ export const resetDefaults = {
     // only the settings one exists, so the first match is correct at open time
     // and the red one is selected explicitly afterwards.
     const clickRestore = `(async () => {
-      window.__clickText('Restore Defaults');
-      await new Promise(resolve => requestAnimationFrame(resolve));
+      await window.__settingsTab('Restore Defaults');
       const l = [...document.querySelectorAll('button')].filter(x => x.textContent.trim() === 'Restore defaults');
       if (!l.length) return 'NO_RESTORE_BTN';
       l[0].click(); return 'OK';

@@ -1,7 +1,9 @@
+import { Download, Upload } from 'lucide-react'
+import { SettingsInfo } from './SettingsTabs.jsx'
 import { useRef, useState } from 'react'
 import { CONTROL_EXTENSION, decodeControls, MAX_CONTROL_BYTES } from './controlFile.js'
 
-const button = 'min-h-[44px] rounded-lg bg-dark-700 px-3 py-2 text-sm disabled:opacity-40'
+const button = 'min-h-[44px] inline-flex items-center justify-center gap-2 rounded-lg bg-dark-700 px-3 py-2 text-sm disabled:opacity-40'
 
 export default function ControlFileSettings({ native, busy, onExport, onRead, onPreview, onApply }) {
     const input = useRef(null)
@@ -31,8 +33,10 @@ export default function ControlFileSettings({ native, busy, onExport, onRead, on
         catch (error) { setError(error.message || String(error)) }
     }
 
-    return <section className="space-y-3 border-t border-dark-700 pt-4" data-controls-file>
-        <h3 className="text-lg font-medium">Hotkey and macro files</h3>
+    return <section className="space-y-3" data-controls-file>
+        <h3 className="flex items-center gap-1 text-lg font-medium">Hotkey Profiles
+            <SettingsInfo label="About hotkey profiles" lines={['Export hotkeys on their own. Full profile exports also include your hotkeys.']} />
+        </h3>
         <p className="text-sm text-slate-400">A .spellkeys file carries hotkeys and macros. Sound references match by saved identity.</p>
         <div className="flex flex-wrap gap-2">
             <button type="button" className={button} disabled={busy} onClick={async () => {
@@ -40,8 +44,8 @@ export default function ControlFileSettings({ native, busy, onExport, onRead, on
                 setNotice('')
                 try { if (await onExport()) setNotice('Controls exported.') }
                 catch (error) { setError(error.message || String(error)) }
-            }}>Export controls</button>
-            <button type="button" className={button} disabled={busy} onClick={() => native ? load() : input.current?.click()}>Import controls</button>
+            }}><Download size={16} aria-hidden="true" />Export controls</button>
+            <button type="button" className={button} disabled={busy} onClick={() => native ? load() : input.current?.click()}><Upload size={16} aria-hidden="true" />Import controls</button>
             {!native && <input ref={input} type="file" accept={`.${CONTROL_EXTENSION}`} hidden data-controls-input onChange={event => {
                 const selected = event.target.files?.[0]
                 event.target.value = ''

@@ -152,7 +152,7 @@ const EXPORT_DATA = {
 const EXPORT_SETTINGS = {
   boxSize: 1.5,
   // A 5 MB image the user picked must never ride along in the bundle.
-  background: { type: 'image', theme: 'Forest', color: '#0d350c', imagePreview: 'data:image/png;base64,' + 'A'.repeat(4096), imageFile: null },
+  background: { type: 'image', theme: 'Forest', color: '#0d350c', customThemes: [{ name: 'Dusk', color: '#123456' }], imagePreview: 'data:image/png;base64,' + 'A'.repeat(4096), imageFile: null },
   sectionIcons: { characters: 'Shield', environment: 'Music' },
 }
 
@@ -249,6 +249,7 @@ await ok('boxSize, background and section icons all follow the profile', () => {
   assert.equal(ls.getItem(`profile:${imported.profileId}:boxSize`), '1.5')
   const bg = JSON.parse(ls.getItem(`profile:${imported.profileId}:backgroundSettings`))
   assert.equal(bg.theme, 'Forest')
+  assert.deepEqual(bg.customThemes, [{ name: 'Dusk', color: '#123456' }])
   assert.equal(bg.imagePreview, '', 'the custom background image must NOT have been imported')
   assert.equal(ls.getItem(`profile:${imported.profileId}:ttrpg_characters_icon`), 'Shield')
   assert.equal(ls.getItem(`profile:${imported.profileId}:ttrpg_environment_icon`), 'Music')

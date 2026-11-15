@@ -428,3 +428,28 @@ body {
   border-radius: 2px;
   background: #e6e9ef;
 }
+
+.settings-icon-picker {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  margin: 0;
+  border-radius: 0.75rem 0.75rem 0 0;
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.settings-icon-picker::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+@media (min-width: 640px) {
+  .settings-icon-picker {
+    inset: min(var(--picker-top), max(12px, 50dvh - 1rem)) var(--picker-right) auto auto;
+    width: min(24rem, calc(100vw - 24px));
+    border-radius: 0.75rem;
+  }
+
+  .settings-icon-picker::backdrop {
+    background: transparent;
+  }
+}

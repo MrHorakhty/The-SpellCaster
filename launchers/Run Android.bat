@@ -46,7 +46,9 @@ rem ===========================================================
 setlocal
 cd /d "%~dp0.."
 set "APP=com.thespellcaster.mrhorakhty.debug"
+set "STANDALONE_APP=com.mrhorakhty.thespellcaster.debug"
 set "DEVLIST=%TEMP%\opencode\adb-devices.txt"
+if not exist "%TEMP%\opencode" mkdir "%TEMP%\opencode"
 set "DEVPORT=5173"
 set "ROOT=%CD%"
 set "VITE_JS=%CD%\node_modules\vite\bin\vite.js"
@@ -73,6 +75,16 @@ for /f "usebackq skip=1 tokens=1,2" %%d in ("%DEVLIST%") do (
 if not defined DEVICES goto nodevice
 if /i "%STATE%"=="offline" goto offline
 if not "%COUNT%"=="1" goto manydevices
+
+rem A standalone install already carries its own UI. The current dev
+rem package takes precedence after a developer explicitly rebuilds it.
+%ADB% -s %DEVICES% shell pm path %APP% | findstr /B /C:"package:" >nul
+if not errorlevel 1 goto preflight
+%ADB% -s %DEVICES% shell pm path %STANDALONE_APP% | findstr /B /C:"package:" >nul
+if errorlevel 1 goto failed
+echo Launching the installed standalone SpellCaster on %DEVICES% ...
+%ADB% -s %DEVICES% shell monkey -p %STANDALONE_APP% -c android.intent.category.LAUNCHER 1
+exit /b %ERRORLEVEL%
 
 rem ---- is anything already serving the UI? ----------------------------
 :preflight
@@ -131,6 +143,9 @@ goto launch
 
 rem ---------------------------------------------------------------------
 :launch
+rem A dev APK built for emulator localhost needs the host port forwarded.
+%ADB% -s %DEVICES% reverse tcp:%DEVPORT% tcp:%DEVPORT%
+if errorlevel 1 goto failed
 echo Launching %APP% on %DEVICES% ...
 %ADB% shell monkey -p %APP% -c android.intent.category.LAUNCHER 1 > "%TEMP%\opencode\launch-out.txt" 2>&1
 if errorlevel 1 goto failed
