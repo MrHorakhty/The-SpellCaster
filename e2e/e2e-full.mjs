@@ -1290,7 +1290,10 @@ async function main() {
     ]));
     localStorage.setItem(window.__pk('ttrpg_groups'), JSON.stringify([
       { id:'g1', name:'Tavern Pack', mode:'environment',
-        categories:[{id:'gc1', category:'Ambience', sounds:[ mk('pg_trig','Hearth'), mk('pg_prime','Tavern Prime') ]}],
+        categories:[
+          {id:'gc1', category:'Ambience', sounds:[ mk('pg_trig','Hearth'), mk('pg_prime','Tavern Prime') ]},
+          {id:'gc2', category:'Kitchen', sounds:[ mk('pg_kitchen','Kitchen Prime') ]}
+        ],
         characters:[] },
       { id:'g2', name:'Hero Pack', mode:'characters', categories:[],
         characters:[{id:'gch1', name:'Fighter', sounds:[ mk('pch_trig','Sword Draw'), mk('pch_prime','Battle Cry') ]}] }
@@ -1659,6 +1662,24 @@ async function main() {
   log('PRIME','P33: primes and fires from a group category',shapeErr?'FAIL':'PASS',shapeErr || 'ok');
   shapeErr = await shapeCase('P34 groupchar', ['Hero Pack', 'Fighter'], 'pch_prime', 'pch_trig');
   log('PRIME','P34: primes and fires from a group character',shapeErr?'FAIL':'PASS',shapeErr || 'ok');
+
+  await evalJs(`window.__pick('Tavern Pack')`);
+  await evalJs(`window.__pick('Ambience')`);
+  await evalJs(`window.__pick('Prime all')`);
+  const p35 = await evalJs(`window.__primedIds().sort()`);
+  log('PRIME','P35: Prime all queues the selected container',JSON.stringify(p35)==='["pg_prime","pg_trig"]'?'PASS':'FAIL',JSON.stringify(p35));
+  const p36 = await evalJs(`[...document.querySelectorAll('button')].every(button => button.textContent.trim() !== 'Prime group')`);
+  log('PRIME','P36: Custom groups expose only the selected container priming action',p36?'PASS':'FAIL');
+  await evalJs(`window.__pick(window.__clearBtn())`);
+  await evalJs(`window.__pick('Undo priming')`);
+  const p37 = await evalJs(`({ count: window.__clearBtn(), undo: !!document.querySelector('[aria-label="Undo priming"]') })`);
+  await evalJs(`window.__pick('Undo priming')`);
+  const p37End = await evalJs(`({ count: window.__clearBtn(), undo: !!document.querySelector('[aria-label="Undo priming"]') })`);
+  log('PRIME','P37: Consecutive undos restore both prior queues',p37?.count==='Clear 2 primed sound(s)' && p37?.undo && p37End?.count==='NO_BTN' && !p37End?.undo?'PASS':'FAIL',JSON.stringify({first:p37,second:p37End}));
+  await evalJs(`window.__pick('Prime all')`);
+  await evalJs(`window.__playCard('pg_trig')`);
+  const p38 = await evalJs(`({ count: window.__clearBtn(), undo: !!document.querySelector('[aria-label="Undo priming"]') })`);
+  log('PRIME','P38: Playback consumes the queue and invalidates undo',p38?.count==='NO_BTN' && !p38?.undo?'PASS':'FAIL',JSON.stringify(p38));
 
   // ================================================================
   //  Z: LIVE PLAYBACK (shared spec - see e2e/specs/playback.mjs)

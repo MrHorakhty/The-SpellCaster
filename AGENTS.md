@@ -24,7 +24,7 @@ because antivirus silently eats files from the backup folder after `robocopy` re
 **Every backup is complete** — source, docs, tests, and `public/assets` audio (~40 MB). The user chose
 complete-by-default rather than a smaller tier that risks omitting assets.
 
-Only **regenerable** content is excluded, and each exclusion maps to a rebuild command:
+Build output and one Git-backed test runner are excluded:
 
 | Excluded | Size | Rebuilt by |
 |---|---|---|
@@ -33,6 +33,7 @@ Only **regenerable** content is excluded, and each exclusion maps to a rebuild c
 | `.git` | 21 MB | `git clone` (objects already in the repo) |
 | `target` | **25 GB** | `cargo build` |
 | `gen` | 5.8 GB | see the warning below — **only mostly** |
+| `e2e/e2e-full.ps1` | | Restore from Git |
 
 ⚠️ **`gen` is excluded from the backup, but it is NOT purely regenerable, and it is not gitignored.** Two
 things make the old "rebuilt by `tauri android init`" row wrong (corrected 2026-10-12):
@@ -74,8 +75,8 @@ least twice (2026-09-30 from `.git\objects`, 2026-10-04 from a backup folder).
 Controlled testing narrowed the trigger to the single line
 `Remove-Item $profile -Recurse -Force -ErrorAction SilentlyContinue` in combination with the rest of
 the file — stripping all process-kill commands did **not** help, and the pattern alone in a tiny script
-is harmless. The e2e files are currently final and committed, so `backup-project.ps1` repairing from git
-is the accepted mitigation. The user declined excluding all of OneDrive.
+is harmless. Skip this exact path in backup copying, verification, and repair. Git holds the working
+copy. Keep using the repository runner for the web and Windows E2E gates.
 
 ### Known: backups accumulate — prune the old ones once pushed
 The script does **not** delete old backups. During a work session several accumulate; once the work is pushed
@@ -228,7 +229,7 @@ the report you give the user must state each one with its actual number rather t
 
 | # | Gate | Command | Passes when |
 |---|---|---|---|
-| 1 | Backup | `.\backup-project.ps1` | `VERIFY OK` and the file count matches the source |
+| 1 | Backup | `.\backup-project.ps1` | `VERIFY OK` and the file count matches the source after documented exclusions |
 | 2 | Lint | `npx eslint .` | **0 errors.** 2 warnings (`convertFileSrc`, `_`) are the accepted baseline — do not chase them |
 | 3 | Build | `npx vite build` | completes |
 | 4 | Coverage | `node e2e/check-coverage.mjs` | `OK — manifest, code and platform wiring agree`, exit 0 |

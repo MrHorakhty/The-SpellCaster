@@ -18,7 +18,7 @@ import { HOTKEYS_KEY, inspectHotkeys, hotkeyTargets, resolveHotkey, refreshHotke
 import {
     User, Users, Music, Music2, Volume2, Settings, Flame, FlameKindling, Zap, Shield, ShieldHalf, Sword, Swords,
     Axe, Target, Crosshair, Heart, HeartPulse, Cloud, CloudRain, CloudLightning, Droplets, X, Plus, Edit, Trash2,
-    Folder, Sparkles, Square, ZoomIn, Shuffle, Infinity as InfinityIcon, Info, Maximize, Menu, AlertTriangle, RotateCcw,
+    Folder, Sparkles, Square, ZoomIn, Shuffle, Infinity as InfinityIcon, Info, Maximize, Menu, AlertTriangle, RotateCcw, Undo2,
     ArrowRightLeft, Upload, Download,
     // Icon-picker catalogue (ICON_MAP). Every name here is verified to exist in
     // the installed lucide-react version - importing a missing name breaks the build.
@@ -1476,8 +1476,7 @@ function AppBoard() {
     const [activeCharacterId, setActiveCharacterId] = useState('')
     const [activeEnvironmentId, setActiveEnvironmentId] = useState('')
     const [activeGroupId, setActiveGroupId] = useState('')
-    const [activeGroupCategory, setActiveGroupCategory] = useState('')
-    const [activeGroupCharacterId, setActiveGroupCharacterId] = useState('')
+    const [groupSelections, setGroupSelections] = useState({})
 
     // Split-view per-panel selection. Each panel (Characters/Environment) keeps
     // its own independent selection so the two panels never clobber each other,
@@ -1706,7 +1705,7 @@ function AppBoard() {
     })
 
     // Settings modal state
-    const [settingsSection, setSettingsSection] = useState('Hotkeys')
+    const [settingsSection, setSettingsSection] = useState('General')
     const [hotkeyDraft, setHotkeyDraft] = useState(null)
     const [showSettingsModal, setShowSettingsModal] = useState(false)
     const [showAboutModal, setShowAboutModal] = useState(false)
@@ -1726,7 +1725,8 @@ function AppBoard() {
     const [boxSize, setBoxSize] = useState(() => {
         const savedBoxSize = readProfileValue(activeProfileId, 'boxSize')
         const parsed = savedBoxSize ? parseFloat(savedBoxSize) : NaN
-        return Number.isFinite(parsed) ? Math.min(2, Math.max(0.5, parsed)) : 1.0
+        if (Number.isFinite(parsed)) return Math.min(2, Math.max(0.5, parsed))
+        return isMobile && platform() === 'android' ? 0.9 : 1.0
     })
 
     // Draft text for the box-size number input so multi-digit values can be typed freely
@@ -2005,6 +2005,17 @@ function AppBoard() {
     const activeCharacter = characters.find(char => char.id === currentActiveCharId)
     const activeEnvironmentCategory = environmentSounds.find(cat => cat.category === currentActiveEnvId)
     const activeGroup = groups.find(group => group.id === currentActiveGroupId)
+    const activeGroupCategory = groupSelections[currentActiveGroupId]?.category || ''
+    const activeGroupCharacterId = groupSelections[currentActiveGroupId]?.characterId || ''
+    const setGroupSelection = (field, value, groupId) => {
+        if (!groupId) return
+        setGroupSelections(previous => ({
+            ...previous,
+            [groupId]: { ...previous[groupId], [field]: value },
+        }))
+    }
+    const setActiveGroupCategory = (value, groupId = activeGroup?.id) => setGroupSelection('category', value, groupId)
+    const setActiveGroupCharacterId = (value, groupId = activeGroup?.id) => setGroupSelection('characterId', value, groupId)
     const activeGroupCategoryObj = (activeGroup?.categories || []).find(cat => cat.category === activeGroupCategory) || null
     const activeGroupCharacter = (activeGroup?.characters || []).find(c => c.id === activeGroupCharacterId) || null
 
@@ -2138,6 +2149,7 @@ function AppBoard() {
     // click, or a click plus a hotkey) would both see the same closure value
     // and play the primes twice. State exists only to trigger the re-render.
     const primedRef = useRef(new Set())
+    const [primeHistory, setPrimeHistory] = useState([])
     // Sounds that were consumed by the last trigger. Because the primed set is
     // gone by the time they play, this flash is the only record of what fired.
     const [firedPrimeIds, setFiredPrimeIds] = useState([])
@@ -2157,6 +2169,13 @@ function AppBoard() {
 
     const isPrimed = (soundId) => primedSoundIds.has(soundId)
 
+    const updatePrimes = (next) => {
+        const previous = primedRef.current
+        setPrimeHistory(history => [...history, previous])
+        primedRef.current = next
+        setPrimedSoundIds(next)
+    }
+
     // Priming is a toggle, so the second gesture un-primes. A Set needs a new
     // identity to re-render - never mutate it in place.
     const togglePrime = (soundId) => {
@@ -2167,15 +2186,20 @@ function AppBoard() {
         } else {
             next.add(soundId)
         }
-        primedRef.current = next
-        setPrimedSoundIds(next)
+        updatePrimes(next)
     }
 
     // One-shot priming makes mis-primes likely, and un-priming them one card at
     // a time is a bad way to recover mid-session.
     const clearAllPrimes = () => {
-        primedRef.current = new Set()
-        setPrimedSoundIds(new Set())
+        updatePrimes(new Set())
+    }
+
+    const undoPriming = () => {
+        const restored = new Set([...primeHistory.at(-1)].filter(id => soundById.has(id)))
+        primedRef.current = restored
+        setPrimedSoundIds(restored)
+        setPrimeHistory(history => history.slice(0, -1))
     }
 
     const flashFiredPrimes = (ids) => {
@@ -2989,8 +3013,8 @@ function AppBoard() {
                 else setActiveEnvironmentId(ref.containerId)
                 if (!root) {
                     setActiveGroupId(ref.groupId)
-                    if (character) setActiveGroupCharacterId(ref.containerId)
-                    else setActiveGroupCategory(ref.containerId)
+                    if (character) setActiveGroupCharacterId(ref.containerId, ref.groupId)
+                    else setActiveGroupCategory(ref.containerId, ref.groupId)
                 }
                 const selection = root ? { kind: 'top', id: ref.containerId }
                     : { kind: 'group', groupId: ref.groupId, itemId: ref.containerId }
@@ -3049,6 +3073,26 @@ function AppBoard() {
                 : activeGroupCategoryObj
                     ? { containerType: 'group', containerId: activeGroupCategoryObj.category, groupId: activeGroup.id }
                     : null
+    const renderPrimeButton = (sounds, label) => {
+        if (editMode) return null
+        const ids = (sounds || []).filter(sound => !sound.deletedAt).map(sound => sound.id)
+        if (!ids.length) return null
+        return (
+            <button type="button" disabled={ids.every(isPrimed)}
+                onClick={() => updatePrimes(new Set([...primedRef.current, ...ids]))}
+                className="min-h-[44px] px-2 rounded-lg bg-dark-700 text-xs text-amber-400 disabled:opacity-50 shrink-0">
+                {label}
+            </button>
+        )
+    }
+
+    const renderUndoPriming = () => primeHistory.length > 0 && !editMode && (
+        <button type="button" onClick={undoPriming} aria-label="Undo priming" title="Undo priming"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg bg-dark-700 text-amber-400">
+            <Undo2 size={18} />
+        </button>
+    )
+
     const renderTransferButton = ref => editMode && ref && (
         <button type="button" data-transfer-current data-transfer-container={JSON.stringify(ref)}
             title="Move or Copy Container" aria-label="Move or Copy Container"
@@ -3493,7 +3537,7 @@ function AppBoard() {
                 ? { ...group, characters: [...(group.characters || []), newCharacter] }
                 : group
         ))
-        setActiveGroupCharacterId(newId)
+        setActiveGroupCharacterId(newId, targetGroup.id)
     }
 
     const updateGroupCharacter = (characterId, newName, groupId = null, newIcon) => {
@@ -3584,7 +3628,6 @@ function AppBoard() {
     const openSettingsModal = () => {
         setProfileImport(null)
         setCustomThemeDraft(null)
-        setSettingsSection('Hotkeys')
         setHotkeyDraft(null)
         const savedSettings = readProfileValue(activeProfileId, 'backgroundSettings')
         if (savedSettings) {
@@ -4125,7 +4168,7 @@ function AppBoard() {
                 ? { ...group, categories: [...(group.categories || []), newCategory] }
                 : group
         ))
-        setActiveGroupCategory(newCategory.category)
+        setActiveGroupCategory(newCategory.category, targetGroup.id)
     }
 
     const updateGroupCategory = (oldName, newName, groupId = null, newIcon) => {
@@ -4529,6 +4572,7 @@ function AppBoard() {
         // the same tick read the pre-consume value and replay the primes. The
         // badges vanish immediately too, which is what one-shot should look like.
         const ids = Array.from(primedRef.current)
+        setPrimeHistory([])
         primedRef.current = new Set()
         setPrimedSoundIds(new Set())
 
@@ -5638,6 +5682,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                             : (isCharSection ? 'Select Character' : 'Select Category')}
                     </h2>
                     <div className="flex gap-1 shrink-0">
+                        {renderPrimeButton(activeItem?.sounds, 'Prime all')}
                         {renderTransferButton(activeItem ? { containerType: activeItem.containerType, containerId: activeItem.containerId, groupId: activeItem.splitTarget?.groupId || null } : null)}
                         {editMode && sourceGroup && <button data-transfer-group title="Move or Copy Group" onClick={() => openContainerTransfer({ containerType: 'groupRoot', containerId: sourceGroup.id, groupId: sourceGroup.id })} className="px-2 py-1 rounded-lg bg-dark-700 text-xs text-lime-400">Group</button>}
                     </div>
@@ -5772,6 +5817,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                             <div className="flex items-center gap-1">
                                 {/* Priming is one-shot, so mis-primes are likely and
                                     un-priming one card at a time is a poor way out. */}
+                                {renderUndoPriming()}
                                 {primedSoundIds.size > 0 && (
                                     <button
                                         onClick={clearAllPrimes}
@@ -6019,6 +6065,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                 </div>
                             </div>
 
+                            {renderUndoPriming()}
                             {/* Clear Primed Sounds Button */}
                             {primedSoundIds.size > 0 && (
                                 <button
@@ -6156,61 +6203,36 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                         <Menu size={20} />
                                     </button>
                                     <div className="w-px h-2 bg-dark-600"></div>
-                                    <div className="flex flex-col items-center gap-1.5">
-                                        <button
-                                            data-tab="characters"
-                            onClick={() => switchTab('characters')}
-                                            className={`min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg transition-colors ${tabType === 'characters' ? 'bg-lime-600 text-white' : 'bg-dark-700 text-slate-400 hover:bg-dark-600'
-                                                }`}
-                                            title="Characters"
-                                        >
-                                            {renderIcon(charSectionIcon, { size: 18, fallback: <User size={18} /> })}
-                                        </button>
-                                        <button
-                                            data-tab="environment"
-                            onClick={() => switchTab('environment')}
-                                            className={`min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg transition-colors ${tabType === 'environment' ? 'bg-lime-600 text-white' : 'bg-dark-700 text-slate-400 hover:bg-dark-600'
-                                                }`}
-                                            title="Environment"
-                                        >
-                                            {renderIcon(envSectionIcon, { size: 18, fallback: <Music size={18} /> })}
-                                        </button>
-                                        {groups.map(group => (
-                                            <div key={group.id} className="relative">
-                                                <button
-                                                    onClick={() => selectGroup(group.id)}
-                                                    className={`min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg transition-colors ${tabType === 'groups' && activeTab === group.id ? 'bg-lime-600 text-white' : 'bg-dark-700 text-slate-400 hover:bg-dark-600'
-                                                        }`}
-                                                    title={group.name}
-                                                >
-                                                    {renderIcon(group.icon, {
-                                                        size: 20,
-                                                        fallback: <span className="text-xs font-semibold leading-none">{(group.name.charAt(0) || 'G').toUpperCase()}</span>
-                                                    })}
+                                    <div data-mobile-container-rail className="flex flex-col items-center gap-1.5">
+                                        {(tabType === 'characters' ? characters
+                                            : tabType === 'environment' ? environmentSounds
+                                                : activeGroup?.mode === 'characters' ? activeGroup.characters || []
+                                                    : activeGroup?.categories || []).map(item => {
+                                            const isCharacter = tabType === 'characters' || activeGroup?.mode === 'characters'
+                                            const id = isCharacter ? item.id : item.category
+                                            const label = isCharacter ? item.name : item.category
+                                            const selected = tabType !== 'groups' ? activeTab === id
+                                                : isCharacter ? activeGroupCharacterId === id : activeGroupCategory === id
+                                            const select = () => {
+                                                if (tabType !== 'groups') selectItem(tabType, id)
+                                                else if (isCharacter) selectGroupCharacter(id)
+                                                else selectGroupCategory(id)
+                                            }
+                                            return (
+                                                <button key={id} type="button" onClick={select} title={label}
+                                                    aria-label={label} aria-pressed={selected}
+                                                    className={`min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg transition-colors ${selected ? 'bg-lime-600 text-white' : 'bg-dark-700 text-slate-400 hover:bg-dark-600'}`}>
+                                                    {renderIcon(item.icon, { size: 18, fallback: isCharacter ? <User size={18} /> : <Music size={18} /> })}
                                                 </button>
-                                                {editMode && isPanelOpen && (
-                                                    <button
-                                                        onClick={() => handleDeleteGroup(group.id)}
-                                                        className="absolute -top-1 -right-1 p-0.5 rounded-full bg-red-600 text-white hover:bg-red-700 transition-colors z-10 min-h-[20px] min-w-[20px] flex items-center justify-center"
-                                                        title={`Delete Group: ${group.name}`}
-                                                        aria-label={`Delete group ${group.name}`}
-                                                    >
-                                                        <Trash2 size={9} />
-                                                    </button>
-                                                )}
-                                            </div>
-                                        ))}
-                                        {editMode && (
-                                            <button
-                                                onClick={openAddGroupModal}
-                                                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full bg-lime-600 text-white hover:bg-lime-700 transition-colors"
-                                                title="Add New Group"
-                                                aria-label="Add New Group"
-                                            >
-                                                <Plus size={18} />
-                                            </button>
-                                        )}
+                                            )
+                                        })}
                                     </div>
+                                    {editMode && (
+                                        <button type="button" onClick={openAddGroupModal} title="Add New Group" aria-label="Add New Group"
+                                            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full bg-lime-600 text-white hover:bg-lime-700 transition-colors">
+                                            <Plus size={18} />
+                                        </button>
+                                    )}
                                 </div>
 
                                 {/* Sound grid takes the rest */}
@@ -6238,6 +6260,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                 <span className="truncate">{activeHeadingName}</span>
                                             </h2>
                                             <div className="flex items-center gap-2 shrink-0">
+                                                {renderPrimeButton(activeHeadingEntity?.sounds, 'Prime all')}
                                                 {renderTransferButton(activeTransferRef)}
                                                 {editMode && tabType === 'groups' && activeGroup && <button data-transfer-group title="Move or Copy Group" onClick={() => openContainerTransfer({ containerType: 'groupRoot', containerId: activeGroup.id, groupId: activeGroup.id })} className="p-2 rounded-lg bg-dark-700 text-xs text-lime-400">Group</button>}
                                                 <button
@@ -6826,7 +6849,10 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                     {renderHeadingIcon(20)}
                     <span className="truncate">{activeHeadingName}</span>
                                 </h2>
-                                {renderTransferButton(activeTransferRef)}
+                                <div className="flex items-center gap-2 shrink-0">
+                                    {renderPrimeButton(activeHeadingEntity?.sounds, 'Prime all')}
+                                    {renderTransferButton(activeTransferRef)}
+                                </div>
                                 {editMode && tabType === 'groups' && activeGroup && (
                                     <div className="flex items-center gap-2 shrink-0">
                                         <button data-transfer-group title="Move or Copy Group" onClick={() => openContainerTransfer({ containerType: 'groupRoot', containerId: activeGroup.id, groupId: activeGroup.id })} className="p-2 rounded-lg bg-dark-700 text-xs text-lime-400">Transfer group</button>

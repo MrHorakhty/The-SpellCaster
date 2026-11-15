@@ -38,7 +38,11 @@ export const globalShortcuts = {
         const windows = isTauri && driver.platform !== 'mobile'
         const log=(category,label,value,detail='')=>ctx.log(category,label,value?'PASS':'FAIL',detail)
         const click=async selector=>{await evalJs(`document.querySelector(${JSON.stringify(selector)})?.click()`);await sleep(200)}
-        const settings=async()=>{await ctx.closeDrawer();await click('button[title="Settings"]')}
+        const settings=async()=>{
+            await ctx.closeDrawer()
+            await click('button[title="Settings"]')
+            await evalJs(`window.__settingsTab('Hotkeys')`)
+        }
         const close=async()=>{await evalJs(`window.__clickText('Close Settings')`);await sleep(350)}
         let testCode = 'KeyB', testKey = 'B', testVk = 66
         const record=async(code=testCode,key=testKey,vk=testVk)=>{

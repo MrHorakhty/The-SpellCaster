@@ -18,7 +18,7 @@ export function SettingsTabs({ groups, value: active, onChange, children, label 
             aria-expanded={showList} onClick={() => setShowList(!showList)}>
             {showList ? 'Settings sections' : `‹ All settings / ${group.label}`}
         </button>
-        <nav aria-label={label} className={`${showList ? 'grid' : 'hidden'} absolute bottom-0 left-0 top-11 z-20 w-44 min-h-0 content-start gap-1 overflow-y-auto border-r border-dark-700 bg-dark-800 p-2 shadow-lg sm:static sm:grid sm:w-auto sm:shadow-none sm:border-r sm:border-dark-700 sm:p-3`}>
+        <nav aria-label={label} className={`${showList ? 'grid drawer-slide motion-reduce:animate-none sm:animate-none' : 'hidden'} absolute bottom-0 left-0 top-11 z-20 w-44 min-h-0 content-start gap-1 overflow-y-auto border-r border-dark-700 bg-dark-800 p-2 shadow-lg sm:static sm:grid sm:w-auto sm:shadow-none sm:border-r sm:border-dark-700 sm:p-3`}>
             {groups.map(entry => <button key={entry.label} type="button" data-settings-group={entry.label}
                 aria-current={entry === group ? 'true' : undefined}
                 onClick={() => { if (entry !== group) onChange(entry.tabs[0]) }}

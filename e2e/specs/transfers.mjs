@@ -119,7 +119,7 @@ export const transfers = {
         log('TRANSFER', 'TR20: Escape cancels staged creation without changing the board', JSON.stringify(await board()) === JSON.stringify(cancelBefore) && await evalJs(`!document.querySelector('[data-transfer-dialog]')`))
 
         const conflict = fixture(); conflict.ttrpg_groups[0].categories.push({ category: 'Rain', sounds: [] })
-        await seed(conflict); await click('[data-tab="environment"]'); await openContainer(); await click('[data-transfer-scope="container"]'); await action(groupCategories, 'move'); state = await board()
+        await seed(conflict); await driver.selectBoardTab('environment'); await sleep(180); await openContainer(); await click('[data-transfer-scope="container"]'); await action(groupCategories, 'move'); state = await board()
         const movedCategory = state.groups[0].categories.find(c => c.category === 'Rain (moved)')
         log('TRANSFER', 'TR21: whole category move resolves a destination name collision without overwriting', state.environment.length === 0 && state.groups[0].categories.some(c => c.category === 'Rain') && movedCategory?.sounds[0]?.id === 'tr_s3')
         log('TRANSFER', 'TR22: category icon and sound settings survive the collision rename', movedCategory?.icon === '☔' && movedCategory?.sounds[0]?.volume === 0.3)

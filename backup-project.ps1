@@ -3,16 +3,8 @@
 # Replaces the manual robocopy incantation in AGENTS.md. The important part is
 # the VERIFY step at the end, not the copy.
 #
-# WHY VERIFY: Bitdefender quarantines e2e\e2e-full.ps1 on sight. It was found
-# 2026-09-30 eating git objects, and again 2026-10-04 eating the backup copy.
-# Trigger is the `Remove-Item -Recurse` on line 92 of that script, but only in
-# combination with the rest of the file (verified by controlled test - see
-# PROJECT_STATE.md). The repo copy is safe because the user excluded
-# c:\users\emire\projects\ttrpg-soundboard\e2e\ from scanning; the OneDrive
-# backup folder is NOT excluded, so the copy gets eaten there.
-#
-# Consequence: a backup that silently lost a file looks identical to a good one.
-# This script compares source and destination and repairs what is missing.
+# Recover e2e\e2e-full.ps1 from Git. Bitdefender quarantines its OneDrive copy.
+# Verify the remaining source files and repair missing copies when possible.
 
 [CmdletBinding()]
 param(
@@ -54,6 +46,7 @@ $excludes = @('node_modules', 'dist', '.git', 'target', 'gen')
 # NOT re-assign it here, that shadows the caller's -MaxMB and silently ignores it.)
 
 Write-Host "excluded   : $($excludes -join ', ')  (regenerable build/dep output)"
+Write-Host "excluded   : e2e\e2e-full.ps1  (recover from Git)"
 Write-Host "included   : everything else, including public/assets audio (~40 MB total)"
 Write-Host ""
 
@@ -81,7 +74,8 @@ Write-Host "source     : $src"
 Write-Host "destination: $dst"
 
 # ---- 2. Copy ----
-robocopy $src $dst /E /XD $excludes /NFL /NDL /NJH /NJS /NP | Out-Null
+$excludedRunner = Join-Path $src 'e2e\e2e-full.ps1'
+robocopy $src $dst /E /XD $excludes /XF $excludedRunner /NFL /NDL /NJH /NJS /NP | Out-Null
 $rc = $LASTEXITCODE
 if ($rc -ge 8) { throw "robocopy failed with exit code $rc" }
 Write-Host "copied     : robocopy exit $rc (0-7 = success)"
@@ -95,7 +89,8 @@ $global:LASTEXITCODE = 0
 $srcFiles = Get-ChildItem -LiteralPath $src -Recurse -File -Force |
   Where-Object {
     $f = $_
-    -not ($excludes | Where-Object { $f.FullName -match "[\\/]$_([\\/]|$)" })
+    $f.FullName -ne $excludedRunner -and
+      -not ($excludes | Where-Object { $f.FullName -match "[\\/]$_([\\/]|$)" })
   }
 
 $missing = @()
@@ -208,11 +203,6 @@ Write-Host ""
 if ($stillMissing.Count -eq 0) {
   Write-Host "REPAIRED - all $($srcFiles.Count) files now present in the backup ($dstMB MB)." -ForegroundColor Green
   Write-Host "Backup: $dst"
-  Write-Host ""
-  Write-Host "Note: e2e-full.ps1 was quarantined again. It will be eaten again on" -ForegroundColor Yellow
-  Write-Host "every future backup until either the file changes or the backup" -ForegroundColor Yellow
-  Write-Host "folder is excluded from scanning. This script repairs the backup but" -ForegroundColor Yellow
-  Write-Host "does not prevent the quarantine."
   exit 0
 }
 else {

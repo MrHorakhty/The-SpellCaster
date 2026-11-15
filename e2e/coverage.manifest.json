@@ -137,6 +137,15 @@
       "note": "mouse right-click and touch press-and-hold; shipped 2026-10-08, hand-tested 2026-10-10. SOUND_PRIMING_SPEC.md was deleted 2026-10-16 once its residue was archived; see PROJECT_STATE.md and `git show c60a355:SOUND_PRIMING_SPEC.md`"
     },
     {
+      "name": "Prime all in the selected container and undo",
+      "spec": "PROJECT_STATE.md",
+      "status": "shipped",
+      "coveredBy": [
+        "e2e-full.mjs::Q",
+        "e2e-mobile.mjs::Q"
+      ]
+    },
+    {
       "name": "Per-sound volume",
       "spec": null,
       "status": "shipped",
@@ -791,9 +800,13 @@
         "P31b",
         "P32",
         "P33",
-        "P34"
+        "P34",
+        "P35",
+        "P36",
+        "P37",
+        "P38"
       ],
-      "idPattern": "^P(1[7-9]|2\\d|3[0-4])"
+      "idPattern": "^P(1[7-9]|2\\d|3[0-8])"
     },
     {
       "key": "S",
@@ -1039,6 +1052,11 @@
         "Q1",
         "Q10",
         "Q11",
+        "Q15",
+        "Q16",
+        "Q17",
+        "Q18",
+        "Q19",
         "Q2",
         "Q3",
         "Q4",

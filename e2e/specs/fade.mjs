@@ -396,11 +396,7 @@ export const fade = {
     // or the profile bundle export would try to carry a bundled file as an
     // upload and refuse to export.
     await driver.enterEditMode();
-    await evalJs(`(() => {
-      const b = document.querySelector('button[data-tab="environment"]');
-      if (b) b.click();
-      return 'OK';
-    })()`);
+    await driver.selectBoardTab('environment');
     await sleep(700);
     // Open the FIRST environment sound of the first category - the one the
     // user would have clicked. Its file is Forest_Ambience.mp3.

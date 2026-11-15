@@ -11446,3 +11446,24 @@ while that work is pending. Latest verified implementation backup
 20261112-003841 contains 2869/2869 files, 144.6 MB, exit 0.
 
 </details>
+
+## 2026-11-16 — Priming, mobile navigation, Settings and backup checkpoint
+
+The user hand-tested and accepted Prime All and repeated undo, mobile section
+shortcuts and per-group selection, Settings tab memory and drawer animation,
+Prime Group removal, and the Android 90% card-size default. Saved card size and
+master volume keep their existing behavior. Legacy theme normalization remains
+deferred. Backups omit the Git-backed e2e/e2e-full.ps1 as requested.
+
+Lint 0 errors/4 warnings, build and coverage exit 0 (47 suites/587 IDs), all
+15 Node checks exit 0, Android preflight 9/9 and restore 23/23. Web 443/0/0
+(exit 0), Windows 449/0/3 (exit 1, expected warnings). Windows restoration
+verified from disk with eight uploads restored. Android passed the new slider
+check repeatedly. The most recent run returned 414/3/3 (suite exit 2, runner 1)
+after IP4/IP5/IP0 failed in silhouette preview. All 33 original keys matched
+from disk after cold restart. The preceding startup attempt was canceled before
+seeding after a Vite port conflict. The existing project Vite server was stopped
+with approval, the test-owned 5183 reverse was cleared, and the pre-existing
+emulator and 5173 reverse were retained. No test listener remained. Evidence is
+in logs/keep/android-size-20261115/. The explicit checkpoint request leaves the
+Android gate and active claim open.

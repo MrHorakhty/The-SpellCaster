@@ -112,5 +112,11 @@ export function makeDriver({ platform, cdp, cdpInput, evalJs, sleep }) {
     }
   };
 
-  return { platform, isDesktop, trustedTap, centeredCard, dragFromTo, enterEditMode, exitEditMode };
+  const selectBoardTab = async tab => {
+    if (!isDesktop) await evalJs(`document.querySelector('button[title="Open navigation"]')?.click()`);
+    await evalJs(`document.querySelector('button[data-tab="${tab}"]')?.click()`);
+    if (!isDesktop) await evalJs(`document.querySelector('button[aria-label="Close navigation"]')?.click()`);
+  };
+
+  return { platform, isDesktop, trustedTap, centeredCard, dragFromTo, enterEditMode, exitEditMode, selectBoardTab };
 }

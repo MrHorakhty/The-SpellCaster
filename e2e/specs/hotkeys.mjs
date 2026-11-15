@@ -14,6 +14,7 @@ export const hotkeys = {
       await ctx.closeDrawer()
       await evalJs(`document.querySelector('button[title="Settings"]')?.click()`)
       await sleep(250)
+      await evalJs(`window.__settingsTab('Hotkeys')`)
     }
     const close = async () => { await evalJs(`window.__clickText('Close Settings')`); await sleep(200) }
     const spy = async () => evalJs(`(() => {

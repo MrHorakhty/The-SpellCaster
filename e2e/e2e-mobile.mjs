@@ -249,10 +249,10 @@ async function main() {
     log('MOBILE','M2: hamburger button',!!hamburger?'PASS':'FAIL');
     const editBtn = document.querySelector('button[title="Enter Edit Mode"], button[title="Exit Edit Mode"]');
     log('MOBILE','M3: edit toggle on grid',!!editBtn?'PASS':'FAIL');
-    const charsTab = document.querySelector('button[title="Characters"]');
-    const envTab = document.querySelector('button[title="Environment"]');
-    log('MOBILE','M4: rail has Characters tab',!!charsTab?'PASS':'FAIL');
-    log('MOBILE','M5: rail has Environment tab',!!envTab?'PASS':'FAIL');
+    const shortcuts = [...document.querySelectorAll('[data-mobile-container-rail] button[aria-pressed]')];
+    const names = window.__liveBoard(JSON.parse(localStorage.getItem(window.__pk('ttrpg_characters')) || '[]')).map(character => character.name);
+    log('MOBILE','M4: rail shows the characters in the current section',JSON.stringify(shortcuts.map(button => button.title))===JSON.stringify(names)?'PASS':'FAIL');
+    log('MOBILE','M5: rail marks a single current character',shortcuts.filter(button => button.getAttribute('aria-pressed')==='true').length===1?'PASS':'FAIL');
     const layout = document.querySelector('[data-sound-layout]')?.parentElement;
     log('MOBILE','M6: wrapping sound layout present',layout && getComputedStyle(layout).flexWrap==='wrap'?'PASS':'FAIL');
     const w = window.innerWidth;
@@ -581,7 +581,7 @@ async function main() {
   // ================================================================
   console.log(`\n[${LABEL}] === SUITE G: GROUP CRUD ===`);
   await toggleMobileEditMode(true);
-  // Open drawer and add group via the rail "+" button
+  // Switch to a group in the drawer, then add via the rail "+" button.
   await openDrawer();
   // Switch to Groups tab via rail (first click a group tab)
   await evalJs(`(() => {
@@ -591,6 +591,7 @@ async function main() {
     return 'OK';
   })()`);
   await sleep(300);
+  await closeDrawer();
 
   const addGrpClick = await evalJs(`(() => {
     const b = document.querySelector('button[title="Add New Group"]');
@@ -617,6 +618,7 @@ async function main() {
     const G = `window.__liveBoard(JSON.parse(localStorage.getItem(window.__pk('ttrpg_groups'))||'[]')).find(x=>x.id===${JSON.stringify(grpId)})`;
 
     // Click into Dragon Lore in drawer
+    await openDrawer();
     await evalJs(`(() => {
       const d = document.querySelector('[role="dialog"][aria-label="Navigation"]');
       const b = [...d.querySelectorAll('button')].find(x=>x.textContent.trim().endsWith('Dragon Lore'));
@@ -968,7 +970,10 @@ async function main() {
     ]));
     localStorage.setItem(window.__pk('ttrpg_groups'), JSON.stringify([
       { id:'g1', name:'Tavern Pack', mode:'environment',
-        categories:[{id:'gc1', category:'Ambience', sounds:[ mk('pg_trig','Hearth'), mk('pg_prime','Tavern Prime') ]}], characters:[] },
+        categories:[
+          {id:'gc1', category:'Ambience', sounds:[ mk('pg_trig','Hearth'), mk('pg_prime','Tavern Prime') ]},
+          {id:'gc2', category:'Kitchen', sounds:[ mk('pg_kitchen','Kitchen Prime') ]}
+        ], characters:[] },
       { id:'g2', name:'Hero Pack', mode:'characters', categories:[],
         characters:[{id:'gch1', name:'Fighter', sounds:[ mk('pch_trig','Sword Draw'), mk('pch_prime','Battle Cry') ]}] }
     ]));
@@ -1126,6 +1131,16 @@ async function main() {
   log('PRIME','Q8b: button appears with the live count',/Clear 1 primed/.test(q8a?.btn||'') && /Clear 2 primed/.test(q8b||'')?'PASS':'FAIL',JSON.stringify({a:q8a?.btn,b:q8b}));
   log('PRIME','Q8c: clear empties the primed set and hides itself',q8c?.primed?.length===0 && q8c?.btn==='NO_BTN'?'PASS':'FAIL',JSON.stringify(q8c));
 
+  await evalJs(`document.querySelector('button[aria-label="Undo priming"]')?.click()`);
+  const q15 = await evalJs(`window.__primedIds().sort()`);
+  await evalJs(`document.querySelector('button[aria-label="Undo priming"]')?.click()`);
+  const q15Again = await evalJs(`window.__primedIds()`);
+  log('PRIME','Q15: Consecutive undos restore a clear and a single prime on mobile',JSON.stringify(q15)==='["p_fire","p_frost"]' && JSON.stringify(q15Again)==='["p_fire"]'?'PASS':'FAIL',JSON.stringify({first:q15,second:q15Again}));
+  await evalJs(`[...document.querySelectorAll('button')].find(button => button.textContent.trim() === 'Prime all')?.click()`);
+  const q16 = await evalJs(`({ queued: window.__primedIds().length, cards: document.querySelectorAll('[data-sound-card]').length })`);
+  log('PRIME','Q16: Prime all queues every card in the mobile container',q16?.queued > 2 && q16?.queued === q16?.cards?'PASS':'FAIL',JSON.stringify(q16));
+  await clearPrimed();
+
   // Q9: primed state is session-only. Nothing is persisted - the deliberate
   // absence of a localStorage key is asserted here too.
   const qf9 = await centered('p_fire'); await hold(qf9.x, qf9.y, 900); await sleep(250);
@@ -1233,6 +1248,45 @@ const qExtraKeys = (qKeys||[]).filter(k => !KNOWN_KEYS.includes(k));
   await primeAndFire('Q12: primes + fires from an environment category', ['Environment','Dungeon'], 'pe_prime', 'pe_trig');
   await primeAndFire('Q13: primes + fires from a group category', ['Tavern Pack','Ambience'], 'pg_prime', 'pg_trig');
   await primeAndFire('Q14: primes + fires from a group character', ['Hero Pack','Fighter'], 'pch_prime', 'pch_trig');
+
+  await openDrawer();
+  await drawerPick('Tavern Pack');
+  await drawerPick('Kitchen');
+  await drawerPick('Hero Pack');
+  await drawerPick('Tavern Pack');
+  await closeDrawer();
+  const q17 = await evalJs(`({
+    rail: [...document.querySelectorAll('[data-mobile-container-rail] button')].map(button => button.title),
+    selected: document.querySelector('[data-mobile-container-rail] [aria-pressed="true"]')?.title,
+    card: !!window.__card('pg_kitchen')
+  })`);
+  log('PRIME','Q17: Mobile rail shows the current group and remembers its drawer selection',JSON.stringify(q17?.rail)==='["Ambience","Kitchen"]' && q17?.selected==='Kitchen' && q17?.card?'PASS':'FAIL',JSON.stringify(q17));
+
+  await evalJs(`document.querySelector('button[title="Settings"]')?.click()`);
+  const initialSettings = await evalJs(`document.querySelector('[data-settings-group][aria-current]')?.dataset.settingsGroup`);
+  await evalJs(`document.querySelector('[data-settings-navigation]')?.click()`);
+  const settingsAnimation = await evalJs(`getComputedStyle(document.querySelector('nav[aria-label="Settings sections"]')).animationName`);
+  await evalJs(`document.querySelector('[data-settings-group="Theme"]')?.click()`);
+  await evalJs(`document.querySelector('[data-settings-tab="Background Image"]')?.click()`);
+  await evalJs(`[...document.querySelectorAll('button')].find(button => button.textContent.trim() === 'Close Settings')?.click()`);
+  await evalJs(`document.querySelector('button[title="Settings"]')?.click()`);
+  const reopenedSettings = await evalJs(`document.querySelector('[data-settings-tab][aria-selected="true"]')?.dataset.settingsTab`);
+  log('PRIME','Q18: Settings opens on General, animates the sidebar and remembers the active tab',initialSettings==='General' && settingsAnimation==='drawerSlideIn' && reopenedSettings==='Background Image'?'PASS':'FAIL',JSON.stringify({initialSettings,settingsAnimation,reopenedSettings}));
+  await evalJs(`[...document.querySelectorAll('button')].find(button => button.textContent.trim() === 'Close Settings')?.click()`);
+
+  const originalBoxSize = await evalJs(`localStorage.getItem(window.__pk('boxSize'))`);
+  const readBoxSize = () => evalJs(`document.querySelector('input[type="range"][title^="Box Size:"]')?.value`);
+  await evalJs(`localStorage.removeItem(window.__pk('boxSize'))`);
+  await reloadPage();
+  const defaultBoxSize = await readBoxSize();
+  await evalJs(`localStorage.setItem(window.__pk('boxSize'), '1.2')`);
+  await reloadPage();
+  const savedBoxSize = await readBoxSize();
+  await evalJs(originalBoxSize == null
+    ? `localStorage.removeItem(window.__pk('boxSize'))`
+    : `localStorage.setItem(window.__pk('boxSize'), ${JSON.stringify(originalBoxSize)})`);
+  await reloadPage();
+  log('PRIME','Q19: Android card size defaults to 90 percent and honors a saved value',defaultBoxSize==='0.9' && savedBoxSize==='1.2'?'PASS':'FAIL',JSON.stringify({defaultBoxSize,savedBoxSize}));
 
   // ================================================================
   //  P: PER-SOUND VOLUME (shared spec - see e2e/specs/volume.mjs)
