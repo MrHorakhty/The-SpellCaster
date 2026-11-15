@@ -11467,3 +11467,11 @@ with approval, the test-owned 5183 reverse was cleared, and the pre-existing
 emulator and 5173 reverse were retained. No test listener remained. Evidence is
 in logs/keep/android-size-20261115/. The explicit checkpoint request leaves the
 Android gate and active claim open.
+
+Checkpoint b55b2bc was verified on origin/mobile-support. Backup
+20261116-004150 verified 3394/3394 included files (162.9 MB, exit 0), with the
+Git-backed runner excluded. The audit pruned six older backups, preserved 68
+differing file entries, and rechecked all keeper hashes. The two older backups
+20261115-202006 and 20261115-204801 remain because their runner copies were
+unreadable. Audit and preservation manifest: logs/keep/priming-prune-20261116-004300/.
+This bookkeeping postdates the keeper.
