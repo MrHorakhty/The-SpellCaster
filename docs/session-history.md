@@ -11510,3 +11510,11 @@ backup 20261203-193920 verified 3452/3452 included files, 172.1 MB (exit 0).
 Audited and pruned three older backups, preserving 32 differing entries, then
 rechecked all keeper hashes. Exactly one backup remains. Final bookkeeping
 postdates the keeper. The claim is released and no code changes were needed.
+
+## 2026-12-03 — Backup handover cleanup
+
+Removed the obsolete November keeper claim from current Project State; it was superseded by the December completion backup. Historical record:
+
+- **Keeper: …-20261101-230139,1763/1763 files,108.1MB,VERIFY OK(exit0).** Two older backups removed after verified push/content audit;30 differing entries preserved at logs/keep/remove-replace-prune-20261101-230258/. Exactly1 backup remains;all1763 keeper hashes rechecked. Final bookkeeping postdates keeper.
+
+Documentation only; no app or test changes. Existing completed platform gates remain applicable; no new user hand-test required. Pre-change backup 20261203-195944 verified 3476/3476 files, 178 MB, exit 0. Initial sandboxed backup failed with robocopy 16; the authorized retry succeeded. User plans to add starter sounds next, then prepare app-store/GitHub Pages distribution; those are future work, not part of this cleanup.
