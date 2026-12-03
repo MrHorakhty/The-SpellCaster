@@ -1,6 +1,6 @@
 # Project State
 
-🔓 UNCLAIMED — last holder: Codex (2026-12-03 20:00)
+🔓 UNCLAIMED — last holder: Codex (2026-12-03 20:02)
 
 Current handover for **The SpellCaster**. Read this with [AGENTS.md](AGENTS.md), which owns the
 standing rules and definition of done. Its session finishing workflow runs once the subject is complete
@@ -359,7 +359,7 @@ Native G5/G6b/G7b warnings remain expected; **0 FAIL** is the healthy signal.
 
 ## Backups
 
-- Completion keeper `ttrpg-soundboard-backup-20261203-193920` verified 3452/3452 included files, 172.1 MB, exit 0. All keeper hashes rechecked after pruning three older backups; 32 differing entries preserved under `logs/keep/priming-prune-20261203-194028/`. Exactly one backup remains. The Git-backed runner is excluded.
+- Current keeper `ttrpg-soundboard-backup-20261203-200028` verified 3477/3477 included files, 178 MB, exit 0. After cleanup commit 285e6f7 was pushed and remote-verified, two older backups were audited and removed; six differing entries were preserved under `logs/keep/handover-prune-20261203/`. All 3477 keeper hashes rechecked; exactly one backup remains. Final bookkeeping postdates keeper. Documentation-only cleanup passed `git diff --check`; no app suites rerun or new hand-test needed. No app processes started.
 
 - **Release-workflow recovery archive**: `%LOCALAPPDATA%/opencode/backup-prune-history/preserved-before-prune-bd219b9-20261028-release.zip`.
   26 differing older versions / 11 unique contents, all entries round-trip/hash verified.
