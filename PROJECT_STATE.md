@@ -1,6 +1,6 @@
 # Project State
 
-🔓 UNCLAIMED — last holder: Codex (2026-12-03 19:39)
+🔓 UNCLAIMED — last holder: Codex (2026-12-03 19:41)
 
 Current handover for **The SpellCaster**. Read this with [AGENTS.md](AGENTS.md), which owns the
 standing rules and definition of done. Its session finishing workflow runs once the subject is complete
@@ -359,7 +359,7 @@ Native G5/G6b/G7b warnings remain expected; **0 FAIL** is the healthy signal.
 
 ## Backups
 
-- Completion keeper `ttrpg-soundboard-backup-20261203-193920` verified 3452/3452 included files, 172.1 MB, exit 0. The Git-backed runner is excluded.
+- Completion keeper `ttrpg-soundboard-backup-20261203-193920` verified 3452/3452 included files, 172.1 MB, exit 0. All keeper hashes rechecked after pruning three older backups; 32 differing entries preserved under `logs/keep/priming-prune-20261203-194028/`. Exactly one backup remains. The Git-backed runner is excluded.
 
 - **Keeper: …-20261101-230139,1763/1763 files,108.1MB,VERIFY OK(exit0).** Two older backups removed after verified push/content audit;30 differing entries preserved at logs/keep/remove-replace-prune-20261101-230258/. Exactly1 backup remains;all1763 keeper hashes rechecked. Final bookkeeping postdates keeper.
 

@@ -11504,3 +11504,9 @@ Unchanged full Android retry passed 440 PASS / 0 FAIL / 3 expected WARN, suite a
 - Handover backup 20261115-214541 verified 3304/3304 included files, runner excluded, exit 0. No test app, emulator, or listeners on 5173/5183/9224/9225 remained.
 
 </details>
+
+Completion record 7e53905 was verified on origin/mobile-support. The final
+backup 20261203-193920 verified 3452/3452 included files, 172.1 MB (exit 0).
+Audited and pruned three older backups, preserving 32 differing entries, then
+rechecked all keeper hashes. Exactly one backup remains. Final bookkeeping
+postdates the keeper. The claim is released and no code changes were needed.
