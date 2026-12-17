@@ -1,6 +1,6 @@
 # Project State
 
-🔓 UNCLAIMED — last holder: Codex (2026-12-03 20:02)
+🔓 UNCLAIMED — last holder: Codex (2026-12-17 20:17)
 
 Current handover for **The SpellCaster**. Read this with [AGENTS.md](AGENTS.md), which owns the
 standing rules and definition of done. Its session finishing workflow runs once the subject is complete
@@ -13,6 +13,20 @@ The complete state file before this cleanup is preserved in
 [the 2026-10-25 snapshot](docs/session-history.md#project-state-snapshot-2026-10-25),
 including every old decision, measurement, correction and retired-file explanation.
 That snapshot is historical and contains contradictions; current code, this handover and live specs take precedence.
+
+## Codex chat backups
+
+`AGENTS.md:3` defines the project-specific exception: relevant chats qualify for
+backup regardless of title; no `[Project Chat]` prefix or renaming is required.
+Empty, duplicate and purely administrative chats remain excluded. Other backup
+rules still apply. This is a local project rule, not a new global rule.
+
+Documentation-only verification: reviewed the exception and `git diff --check`.
+App gates 2–8 and user hand-testing are not applicable; no app/test code changed.
+Pre-change backup 20261217-201645: VERIFY OK, 3486/3486 files, 182.1 MB, exit 0.
+The default 180 MB attempt aborted (exit 1); preserved logs account for 142 MB,
+so this session uses `-MaxMB 220`. Final verified backup and push/prune results
+are recorded in session history. No app processes or servers started.
 
 ## Settings and Android launcher
 

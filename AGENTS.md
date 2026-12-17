@@ -1,5 +1,15 @@
 # Project Instructions
 
+## Project-specific chat backup exception
+
+For backups of this Codex project, treat its chats as project chats regardless of
+title; the `[Project Chat]` prefix is not required. Include relevant chats containing
+decisions, troubleshooting, unfinished work, or other context needed to continue
+the project, especially context not fully captured in the project Markdown files.
+Exclude empty, duplicate, or purely administrative conversations. Existing chats
+do not need to be renamed. This exception applies only to this project and overrides
+the global prefix-based chat selection rule; other backup rules still apply.
+
 ## Project log captures
 
 Write manual build, diagnostic and agent captures under the ignored root `logs/`

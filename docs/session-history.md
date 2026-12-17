@@ -11519,3 +11519,18 @@ Removed the obsolete November keeper claim from current Project State; it was su
 
 Documentation only; no app or test changes. Existing completed platform gates remain applicable; no new user hand-test required. Pre-change backup 20261203-195944 verified 3476/3476 files, 178 MB, exit 0. Initial sandboxed backup failed with robocopy 16; the authorized retry succeeded. User plans to add starter sounds next, then prepare app-store/GitHub Pages distribution; those are future work, not part of this cleanup.
 Final backup 20261203-200028 verified 3477/3477 files, 178 MB, exit 0. Cleanup commit 285e6f7 pushed and remote-verified on origin/mobile-support. Two older backups audited/pruned; six differing entries preserved under logs/keep/handover-prune-20261203/. All 3477 keeper hashes rechecked; exactly one backup remains. Final bookkeeping postdates keeper. No app processes started; claim released.
+
+## 2026-12-17 — Project chat backup exception
+
+Added a project-specific exception at AGENTS.md:3: select relevant Codex project
+chats regardless of title, without requiring the `[Project Chat]` prefix or
+renaming existing chats. Include decisions, troubleshooting, unfinished work and
+continuation context; exclude empty, duplicate and purely administrative chats.
+Other backup rules remain in force. No global instruction file or counter changed.
+
+Documentation only: diff reviewed; git diff --check passed (exit 0). App gates
+2–8 and user hand-test are not applicable. No app/test changes or running servers.
+Pre-change backup 20261217-201645 verified 3486/3486 files, 182.1 MB, exit 0.
+Default ceiling attempt aborted at 182.1 MB (exit 1); logs contribute 142 MB,
+justifying the authorized -MaxMB 220 retry. Claim released after requested edit.
+Final backup 20261217-201727 verified 3486/3486 files, 182.1 MB, exit 0. Final housekeeping notes postdate the keeper.
