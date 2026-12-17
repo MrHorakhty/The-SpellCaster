@@ -11534,3 +11534,26 @@ Pre-change backup 20261217-201645 verified 3486/3486 files, 182.1 MB, exit 0.
 Default ceiling attempt aborted at 182.1 MB (exit 1); logs contribute 142 MB,
 justifying the authorized -MaxMB 220 retry. Claim released after requested edit.
 Final backup 20261217-201727 verified 3486/3486 files, 182.1 MB, exit 0. Final housekeeping notes postdate the keeper.
+
+## 2026-12-17 — Local pruning and Codex project archive
+
+User explicitly requested local pruning followed by a Google Drive Codex project
+backup including relevant chats. Removed local backup 20261203-200028 after
+preserving four differing files in logs/keep/local-prune-20261217; rechecked 3486
+keeper hashes. Retained newest two local folders, resolving the earlier retention
+review rejection without deleting the most recent older backup.
+
+Created The SpellCaster - Codex Project Backup 2026-12-17_20-22-52.zip under
+G:\My Drive\Backup\Scripts\Codex Backups. Includes 20 relevant project chats as
+readable Markdown, 285 project files (including tracked Android gen sources),
+global user instructions for reference and preserved backup-only historical
+material. Excludes 37 internal automated reviews and redundant raw/tool exports,
+builds, dependencies, credentials and general diagnostic captures. Native chat
+sidebar reimport is not guaranteed. Source files and chats remain intact.
+
+Initial archive: 821 entries, 73,167,624 bytes; all ZIP CRCs and entry hashes passed;
+destination copy SHA256 matched. Final snapshot refreshed after handover so the
+archive contains the released claim and final documentation. Verification evidence
+and hashes: logs/keep/codex-backup-20261217/result.json. App gates 2–8 and user hand-test
+not applicable (backup/documentation only). No app processes started. Claim released.
+Final local backup 20261217-202440: VERIFY OK, 3498/3498 files, 253.9 MB, exit 0 (-MaxMB 400 accommodates the staged Codex ZIP). Diff check exit 0. Final housekeeping notes postdate this keeper.

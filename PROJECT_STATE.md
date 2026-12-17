@@ -1,6 +1,6 @@
 # Project State
 
-🔓 UNCLAIMED — last holder: Codex (2026-12-17 20:17)
+🔓 UNCLAIMED — last holder: Codex (2026-12-17 20:24)
 
 Current handover for **The SpellCaster**. Read this with [AGENTS.md](AGENTS.md), which owns the
 standing rules and definition of done. Its session finishing workflow runs once the subject is complete
@@ -27,6 +27,23 @@ Pre-change backup 20261217-201645: VERIFY OK, 3486/3486 files, 182.1 MB, exit 0.
 The default 180 MB attempt aborted (exit 1); preserved logs account for 142 MB,
 so this session uses `-MaxMB 220`. Final verified backup and push/prune results
 are recorded in session history. No app processes or servers started.
+
+### Codex project archive and local retention
+
+Google Drive archive: `G:\My Drive\Backup\Scripts\Codex Backups\The SpellCaster - Codex Project Backup 2026-12-17_20-22-52.zip`.
+Contains 20 relevant user project chats (readable Markdown), 285 project source,
+configuration, documentation and asset files, global rules for reference, plus
+unique older backup recovery material. Excludes 37 internal automated reviews,
+raw/tool chat logs, credentials, dependencies, build output and general captures.
+Chats are portable context; native Codex sidebar reimport is not guaranteed.
+ZIP CRC, per-entry SHA256 and destination-copy SHA256 verified; the final snapshot
+is refreshed after handover. Evidence: `logs/keep/codex-backup-20261217/`.
+
+Local pruning initially removed 20261203-200028, retained the newest two December
+17 folders, preserved four differing files, and rechecked 3486 keeper hashes.
+Audit: `logs/keep/local-prune-20261217/`. This task retains the newest two local
+backups to satisfy the retention review. The final backup/housekeeping results
+are in session history. No app code changes, new app tests or user hand-test.
 
 ## Settings and Android launcher
 
