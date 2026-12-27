@@ -11574,3 +11574,16 @@ was shut down after the reset. Profile storage checks passed 57/57, exit 0.
 No app source changed. Build, platform E2E and manual app hand-test were not run
 for this local data reset.
 Final local backup 20261227-132332 verified 3592/3592 files (257.5 MB), exit 0.
+
+## 2026-12-27 — Restore the first-install profile layout
+
+Cleared 14 indexed profiles and related SpellCaster settings from eight stores:
+two Windows origins, four Brave localhost origins and both Pixel_7 Android
+packages. The two legacy web origins already had no indexed profiles. Verified
+the cleared databases on disk and ran the app's first-launch profile initializer
+against each to confirm one My Board per store. Upload files remain on disk.
+No new board recovery copies retained. The apps stayed closed, and Pixel_7 and
+the temporary adb server were shut down. Profile storage checks passed 57/57,
+exit 0. No app source changed. Build, platform E2E and manual app hand-test were
+outside this local data reset.
+Project backup 20261227-133132 verified 3613/3613 files (329.4 MB), exit 0.

@@ -1,6 +1,6 @@
 # Project State
 
-🔓 UNCLAIMED — last holder: Codex (2026-12-27 13:23)
+🔓 UNCLAIMED — last holder: Codex (2026-12-27 13:31)
 
 Current handover for **The SpellCaster**. Read this with [AGENTS.md](AGENTS.md), which owns the
 standing rules and definition of done. Its session finishing workflow runs once the subject is complete
@@ -14,11 +14,11 @@ The complete state file before this cleanup is preserved in
 including every old decision, measurement, correction and retired-file explanation.
 That snapshot is historical and contains contradictions; current code, this handover and live specs take precedence.
 
-## Board reset
+## Fresh-install board layout
 
-- Windows desktop and development WebView2 storage, Brave web storage and both installed Pixel_7 Android packages now start with bundled board content. Existing profile indexes, preferences, shortcuts, macros and uploaded files were retained. Two legacy web stores will recreate their default profile on launch.
-- Recovery copies and disk verification are in `logs/keep/board-reset-20261227-131605/`. The apps stayed closed. Pixel_7 and the temporary adb server were stopped. Next task is adding new bundled sounds.
-- Final local backup 20261227-132332 verified 3592/3592 files (257.5 MB), exit 0.
+- Cleared saved SpellCaster profiles and their settings from the installed and development Windows versions, four Brave web origins, and both Android packages on Pixel_7. The first-launch initializer creates one profile named My Board per store with bundled board content. Existing upload files are outside the profile reset.
+- Verified all eight stores on disk and checked first-launch profile initialization against each. Profile storage checks passed 57/57. The apps stayed closed, and Pixel_7 and the temporary adb server were shut down. Verification is in logs/fresh-boards-20261227-132936/. No new board recovery copies were retained. Next task is adding bundled sounds.
+- Project backup 20261227-133132 verified 3613/3613 files (329.4 MB), exit 0.
 
 ## Codex chat backups
 
