@@ -1,6 +1,6 @@
 # Project State
 
-🔓 UNCLAIMED — last holder: Codex (2026-12-17 20:24)
+🔓 UNCLAIMED — last holder: Codex (2026-12-27 13:23)
 
 Current handover for **The SpellCaster**. Read this with [AGENTS.md](AGENTS.md), which owns the
 standing rules and definition of done. Its session finishing workflow runs once the subject is complete
@@ -13,6 +13,12 @@ The complete state file before this cleanup is preserved in
 [the 2026-10-25 snapshot](docs/session-history.md#project-state-snapshot-2026-10-25),
 including every old decision, measurement, correction and retired-file explanation.
 That snapshot is historical and contains contradictions; current code, this handover and live specs take precedence.
+
+## Board reset
+
+- Windows desktop and development WebView2 storage, Brave web storage and both installed Pixel_7 Android packages now start with bundled board content. Existing profile indexes, preferences, shortcuts, macros and uploaded files were retained. Two legacy web stores will recreate their default profile on launch.
+- Recovery copies and disk verification are in `logs/keep/board-reset-20261227-131605/`. The apps stayed closed. Pixel_7 and the temporary adb server were stopped. Next task is adding new bundled sounds.
+- Final local backup 20261227-132332 verified 3592/3592 files (257.5 MB), exit 0.
 
 ## Codex chat backups
 

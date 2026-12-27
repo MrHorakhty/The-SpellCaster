@@ -11557,3 +11557,20 @@ archive contains the released claim and final documentation. Verification eviden
 and hashes: logs/keep/codex-backup-20261217/result.json. App gates 2–8 and user hand-test
 not applicable (backup/documentation only). No app processes started. Claim released.
 Final local backup 20261217-202440: VERIFY OK, 3498/3498 files, 253.9 MB, exit 0 (-MaxMB 400 accommodates the staged Codex ZIP). Diff check exit 0. Final housekeeping notes postdate this keeper.
+
+## 2026-12-27 — Restore shipped board contents
+
+Reset four Windows profiles (one installed, three development), seven Brave
+web boards across four localhost ports (five profiles and two legacy boards),
+and five Pixel_7 Android profiles (four current and one older disabled).
+Removed the stored board content and section icons so the normal startup path
+loads each build's bundled defaults. Retained profile indexes, settings, hotkeys,
+macros and upload files. Reopened the Windows and Brave databases for verification
+and compared read-back Android databases with the staged replacements. Recovery
+copies and logs are under logs/keep/board-reset-20261227-131605/.
+
+The apps stayed closed. Pixel_7 required a cold boot for adb authorization and
+was shut down after the reset. Profile storage checks passed 57/57, exit 0.
+No app source changed. Build, platform E2E and manual app hand-test were not run
+for this local data reset.
+Final local backup 20261227-132332 verified 3592/3592 files (257.5 MB), exit 0.
