@@ -1,6 +1,6 @@
 # Project State
 
-🔒 CURRENT HOLDER: Codex — claimed 2026-12-27 14:36 — working on: bundle settings saved/live icon preview; specialized checks/rebuild
+🔓 UNCLAIMED — last holder: Codex (2026-12-28 22:38)
 
 Current handover for **The SpellCaster**. Read this with [AGENTS.md](AGENTS.md), which owns the
 standing rules and definition of done. Its session finishing workflow runs once the subject is complete
@@ -435,7 +435,12 @@ Native G5/G6b/G7b warnings remain expected; **0 FAIL** is the healthy signal.
 
 ## Backups
 
-- Completion keeper: ttrpg-soundboard-backup-20261228-223248,4194/4194 files,405.1MB,exit0 (MaxMB600). Final metadata postdates keeper. No backups pruned before verified push.
+- Bundle/help recovery archive: C:/Users/emire/AppData/Local/opencode/backup-prune-history/bundles-help-preserved-20261228-223424.zip
+ 126 unique older contents, all ZIP entries/hash verified; SHA256 A8F5BEEC123F7034BFC1F84F2B898652BEBF63D3BF8D216226C156D41394479D.
+ Includes audit mapping88184 entries to backup/path/hash and Git/working-tree membership. Preserve this archive.
+
+
+- Keeper: ttrpg-soundboard-backup-20261228-223248,4194/4194 files,405.1MB,exit0 (MaxMB600); only source backup remaining. Removed22 older folders after verified push and audit; all4194 keeper hashes rechecked. Final handover postdates keeper.
 
 - **Release-workflow recovery archive**: `%LOCALAPPDATA%/opencode/backup-prune-history/preserved-before-prune-bd219b9-20261028-release.zip`.
   26 differing older versions / 11 unique contents, all entries round-trip/hash verified.
