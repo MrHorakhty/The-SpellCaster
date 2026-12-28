@@ -17,6 +17,7 @@ param(
   [int]$MaxMB = 180
 )
 
+. (Join-Path $PSScriptRoot 'backup-retention.ps1')
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
@@ -70,6 +71,7 @@ $backupRoot = Join-Path $desk 'The SpellCaster backups'
 [void][System.IO.Directory]::CreateDirectory($backupRoot)
 $dst = Join-Path $backupRoot ("ttrpg-soundboard-backup-" + (Get-Date -Format 'yyyyMMdd-HHmmss'))
 
+if (Test-Path -LiteralPath $dst) { throw "Backup timestamp already exists: $dst" }
 Write-Host "source     : $src"
 Write-Host "destination: $dst"
 
@@ -133,6 +135,7 @@ if ($missing.Count -eq 0) {
   Write-Host ""
   Write-Host "VERIFY OK - all $($srcFiles.Count) files present ($dstMB MB)." -ForegroundColor Green
   Write-Host "Backup: $dst"
+  Invoke-SourceBackupRetention -BackupRoot $backupRoot -NewBackup $dst -RecoveryArchive (Join-Path $env:LOCALAPPDATA 'opencode/backup-prune-history/source-backup-retention.zip') -Verified
   exit 0
 }
 
@@ -203,6 +206,7 @@ Write-Host ""
 if ($stillMissing.Count -eq 0) {
   Write-Host "REPAIRED - all $($srcFiles.Count) files now present in the backup ($dstMB MB)." -ForegroundColor Green
   Write-Host "Backup: $dst"
+  Invoke-SourceBackupRetention -BackupRoot $backupRoot -NewBackup $dst -RecoveryArchive (Join-Path $env:LOCALAPPDATA 'opencode/backup-prune-history/source-backup-retention.zip') -Verified
   exit 0
 }
 else {

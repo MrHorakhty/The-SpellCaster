@@ -1,6 +1,6 @@
 # Project State
 
-🔓 UNCLAIMED — last holder: Codex (2026-12-28 22:39)
+🔓 UNCLAIMED — last holder: Codex (2026-12-28 22:45)
 
 Current handover for **The SpellCaster**. Read this with [AGENTS.md](AGENTS.md), which owns the
 standing rules and definition of done. Its session finishing workflow runs once the subject is complete
@@ -13,6 +13,19 @@ The complete state file before this cleanup is preserved in
 [the 2026-10-25 snapshot](docs/session-history.md#project-state-snapshot-2026-10-25),
 including every old decision, measurement, correction and retired-file explanation.
 That snapshot is historical and contains contradictions; current code, this handover and live specs take precedence.
+
+## Source backup retention
+
+Source backups now capped at two after every successful verified backup, including
+checkpoints. backup-project.ps1 invokes backup-retention.ps1 on normal and repaired
+success; failures do not prune. Newest two retained by name, unique older content
+is preserved in one cumulative ZIP outside the source backup folder, verified
+before deletion. Retained hashes checked before/after pruning; paths/reparse
+points guarded. Archive failure stops pruning and keeps old backups for retry.
+Global/project instructions updated; global new-rule counter2 (no rules ZIP due).
+Focused retention check10/10 pass exit0. Real backup224357 verified4200/4200,405.1MB,exit0; automatic retention removed1, kept2, preserved3 differing contents. Second run224449 verified4205/4205,405.1MB,exit0; removed1, kept2, preserved5 differing contents. Both actual runs passed. App
+code unchanged, no app suites or UI hand-test needed for this tooling-only change.
+Pre-change backup224117 verified4197/4197,405.1MB,exit0.
 
 ## Bundles and illustrated help — accepted
 
@@ -438,7 +451,7 @@ Native G5/G6b/G7b warnings remain expected; **0 FAIL** is the healthy signal.
  Includes audit mapping88184 entries to backup/path/hash and Git/working-tree membership. Preserve this archive.
 
 
-- Keeper: ttrpg-soundboard-backup-20261228-223248,4194/4194 files,405.1MB,exit0 (MaxMB600); only source backup remaining. Removed22 older folders after verified push and audit; all4194 keeper hashes rechecked. Final handover postdates keeper.
+- Source backups:224449 (newest,VERIFY OK4205/4205,405.1MB,exit0) and224357 (previous,4200/4200,405.1MB,exit0). Exactly two remain; automatic retention removed one on each successful live run. Final metadata postdates newest. Cumulative source-backup-retention.zip preserves differing old contents; never delete it in normal retention.
 
 - **Release-workflow recovery archive**: `%LOCALAPPDATA%/opencode/backup-prune-history/preserved-before-prune-bd219b9-20261028-release.zip`.
   26 differing older versions / 11 unique contents, all entries round-trip/hash verified.

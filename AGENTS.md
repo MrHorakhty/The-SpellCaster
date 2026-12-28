@@ -88,10 +88,18 @@ the file — stripping all process-kill commands did **not** help, and the patte
 is harmless. Skip this exact path in backup copying, verification, and repair. Git holds the working
 copy. Keep using the repository runner for the web and Windows E2E gates.
 
-### Known: backups accumulate — prune the old ones once pushed
-The script does **not** delete old backups. During a work session several accumulate; once the work is pushed
-and verified, older ones can be deleted by hand. **Keep the newest** regardless — it is the fast rollback point
-and it costs ~40 MB.
+### Source backup retention — at most two
+
+After every successful verified backup, backup-project.ps1 automatically keeps the
+newest two source backup folders by timestamped name, including during unfinished
+sessions. This does not wait for commit or push. Never prune after failed backup
+verification. Before deleting older folders, backup-retention.ps1 hashes retained
+files and preserves differing older contents with an audit mapping in one cumulative
+verified recovery ZIP at %LOCALAPPDATA%/opencode/backup-prune-history/source-backup-retention.zip.
+The archive is historical recovery evidence, not another full source backup; keep it.
+Archive/write/verification failure aborts pruning and is reported for retry. Source
+project files, unrelated folders and recovery archives must never be deleted by retention.
+The destination remains the existing OneDrive The SpellCaster backups folder.
 
 A backup holds source, docs, tests **and `public/assets`**, and **all of that is now in git** — `public/` was
 un-ignored in `ba57282` (2026-10-12). A fresh clone plus `npm install` therefore reproduces a backup's contents.
@@ -274,6 +282,8 @@ invalidates the run; investigate navigation before treating that as an app defec
 
 ### Gate 5 — the seventeen node checks, in one line
 
+Source backup retention tooling gate: `pwsh -NoProfile -File e2e/backup-retention.check.ps1` must pass all10 assertions. This is a standalone tooling check, not an app full suite.
+
 Additional tooling gate: `pwsh -NoProfile -File e2e/android-preflight.check.ps1`
 must pass all assertions (currently 9/9). This tests the Android preflight's
 blocked-build, missing-APK, Java-path and report/exit-code failure behavior.
@@ -369,15 +379,15 @@ Housekeeping edits made by the workflow do not trigger another run.
    the commit. Do not discard unrelated changes to make the tree clean.
 3. **Push and verify.** Push the intended branch and verify that the remote branch contains the new commit.
    A local commit or a successful-looking command alone is not proof that the work is on the remote.
-4. **Audit and prune older backups.** Only after the push is verified, compare older backup contents against
-   **git-tracked paths ∪ the working tree**, including untracked files. Preserve any unique backup-only content
-   before deletion. **Keep the newest verified backup regardless**; choose by backup name, not OneDrive mtime.
-   Verify the keeper and remaining folders after pruning. Do not create another backup merely to record the
-   prune; final housekeeping notes may postdate the keeper.
+4. **Verify automatic retention.** Confirm the backup script left at most two source
+   backups, the new verified backup and the most recent older one. Retention already
+   runs after each verified backup, independently of push; do not prune down to one.
+   Verify the recovery archive and report failures. No extra backup is needed merely
+   to record retention; final housekeeping notes may postdate the keeper.
 5. **Report the result.** State the commit hash, pushed branch and remote verification, how many backups were
    removed and which verified backup remains. Report any remaining uncommitted files or unfinished work.
 
 If any step fails or cannot be verified, **stop the dependent steps** and report what remains; in particular,
-never prune after a failed or unverified push. Do not force-push or rewrite history as part of routine finishing.
+never perform manual completion cleanup after a failed or unverified push. Automatic two-source-backup retention remains independent and runs only after successful backup verification. Do not force-push or rewrite history as part of routine finishing.
 An explicit finishing request does **not** make unfinished work complete, waive verification, or justify
 releasing an active claim: document the real status and preserve the existing claim/release rules.
