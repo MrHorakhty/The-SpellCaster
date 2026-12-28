@@ -1,6 +1,6 @@
 # Project State
 
-🔓 UNCLAIMED — last holder: Codex (2026-12-28 22:38)
+🔓 UNCLAIMED — last holder: Codex (2026-12-28 22:39)
 
 Current handover for **The SpellCaster**. Read this with [AGENTS.md](AGENTS.md), which owns the
 standing rules and definition of done. Its session finishing workflow runs once the subject is complete
@@ -48,9 +48,7 @@ Production snapshot helper's post-save Node/libuv crash remains a tooling caveat
 JSON saved but runner may discard backup variable. Use a fresh snapshot and cold
 proof; never reuse old hardcoded restore scripts on a newer user board.
 
-Completion workflow authorized: intended changes reviewed; final backup, commit,
-push verification and safe backup audit/prune underway. Preserve unique older
-backup content before deletion. Context already retained in backed-up state/history;
+Completion complete: feature commit211dce7 and final handover33344db pushed and remote-verified on mobile-support. Audited88184 older entries, preserved126 unique contents in a verified recovery archive, removed22 older source backups and rechecked4194 keeper hashes. Final handover postdates keeper. Context retained in backed-up state/history;
 no duplicate Codex context ZIP needed. Historical details live in session history.
 
 ## Fresh-install board layout
