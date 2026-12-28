@@ -366,10 +366,11 @@ export const playback = {
     const triggerOnce = async (id) => {
       const c = await driver.centeredCard(`[data-sound-card][data-sound-id="${id}"]`);
       if (!c) return { ok: false, reason: 'NO_CARD' };
+      const before = await evalJs(`(window.__audios||[]).length`);
       await driver.trustedTap(c.x, c.y);
       for (let i = 0; i < 20; i++) {
         const n = await evalJs(`(() => (window.__audios||[]).filter(x => x._soundId === '${id}').length)()`);
-        if (n > 0) return { ok: true };
+        if (n > 0 && await evalJs(`(window.__audios||[]).length > ${before}`)) return { ok: true };
         await sleep(50);
       }
       return { ok: false, reason: 'NO_AUDIO' };
@@ -436,6 +437,30 @@ export const playback = {
     log('PLAY','Z9: loop re-entry re-applies the fade-in to the CURRENT master at every seam',
       t8.ok && z9s.length === 14 && dipped && capped ? 'PASS':'FAIL',
       `samples=${JSON.stringify(z9s)} state=${JSON.stringify(z9?.state)}`);
+
+    // Replay the deferred pause that used to strand Z9 near time zero. This
+    // deliberately occurs AFTER seeked, when an immediate paused check has
+    // already observed false. The app must recover, not merely show a rewind.
+    await stopAll();
+    const t23 = await triggerOnce('pb_loop');
+    for (let i = 0; i < 40; i++) {
+      if (await evalJs(`(() => {const a=(window.__audios||[]).filter(x=>x._soundId==='pb_loop').at(-1);return !!a&&Number.isFinite(a.duration)&&a.duration>0})()`)) break;
+      await sleep(50);
+    }
+    const z23 = await evalJs(`(async () => {
+      const a=(window.__audios||[]).filter(x=>x._soundId==='pb_loop').at(-1);
+      if(!a||!Number.isFinite(a.duration))return null;
+      let injected=false;
+      const latePause=()=>{if(a.currentTime<0.02){a.removeEventListener('seeked',latePause);queueMicrotask(()=>{injected=true;a.pause()})}};
+      a.addEventListener('seeked',latePause);
+      a.currentTime=a.duration-0.00115;
+      await new Promise(resolve=>setTimeout(resolve,1000));
+      const samples=[];
+      for(let i=0;i<6;i++){samples.push({time:a.currentTime,paused:a.paused});await new Promise(resolve=>setTimeout(resolve,100))}
+      return {injected,paused:a.paused,stopped:!!a.stopped,samples};
+    })()`);
+    log('PLAY','Z23: a deferred pause after rewind recovers actual loop playback',
+      t23.ok && z23?.injected && !z23.paused && !z23.stopped && z23.samples.some(s=>!s.paused&&s.time>0.02) ? 'PASS':'FAIL', JSON.stringify(z23));
 
     // ---- Z22: a loop's fade-out ramps INTO the seam (§7.2) ----------------
     // A loop with a fade-out and no fade-in: the level must ramp DOWN towards

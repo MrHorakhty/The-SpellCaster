@@ -87,7 +87,7 @@ markers survive rather than merely hiding them from assertions.
    **Create a new profile** to keep a separate copy. Review the merge preview first.
 
 Repeat the export/transfer/import sequence in the opposite direction when needed.
-Use the current app on both devices: older builds refuse format3. Tracked deletion
+Use the current app on both devices: older builds refuse the current format5 (which also carries playable sound bundles). Tracked deletion
 markers prevent older copies from reviving deleted records. Merge keeps the
 receiving profile's settings and hotkeys.
 

@@ -32,7 +32,9 @@ function repairNames(records, globalSoundIds) {
                 let id = sound.id, index = 0
                 while (globalSoundIds.has(id)) id = `${sound.id}_${suffix(sound.syncId)}_${++index}`
                 globalSoundIds.add(id)
-                return { ...sound, id }
+                const next = { ...sound, id }
+                if (Array.isArray(sound.sounds)) next.sounds = repairNames([{ sounds: sound.sounds }], globalSoundIds)[0].sounds
+                return next
             })
         }
         for (const key of ['characters', 'categories']) if (Array.isArray(record[key])) result[key] = repairNames(record[key], globalSoundIds)

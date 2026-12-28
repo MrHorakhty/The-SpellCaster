@@ -193,6 +193,6 @@ hotkey behavior and needs no app hand-test.
 - src/HotkeySettings.jsx:34: recording conflicts; :56: durable binding draft;
   :86: searchable target picker.
 - src/App.jsx:897: profile state; :4566: exact dispatch; :7680: Settings.
-- src/profileBundle.js:67: bundle format3 (record history; hotkeys introduced in2); key commit/export collection line numbers have shifted with merge support.
+- src/profileBundle.js:68: bundle format5 (playable bundles; macros introduced in4, record history in3, hotkeys in2); key commit/export collection line numbers have shifted with merge support.
 
 Historical planning/code anchors are preserved in docs/session-history.md.

@@ -11,7 +11,7 @@ Hotkeys now use schema3 and read schemas1/2. Global key metadata and separate so
 
 Macros have a profile-owned key and validated versioned payload. The app includes
 them in complete profile export/import, Merge, snapshots, removal and restoration.
-Bundle format 4 requires a format-4 reader because older readers cannot preserve
+Bundle format 5 now requires a format-5 reader to preserve playable sound bundles. Format 4 introduced macros, which older readers cannot preserve
 macro data. Older bundles remain importable. Merge remaps sound IDs for macro
 step sound targets when merging independent records with colliding sound IDs;
 names alone must never choose an ambiguous target.

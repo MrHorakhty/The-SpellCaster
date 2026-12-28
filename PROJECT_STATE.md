@@ -1,6 +1,6 @@
 # Project State
 
-🔓 UNCLAIMED — last holder: Codex (2026-12-27 13:31)
+🔒 CURRENT HOLDER: Codex — claimed 2026-12-27 14:36 — working on: bundle settings saved/live icon preview; specialized checks/rebuild
 
 Current handover for **The SpellCaster**. Read this with [AGENTS.md](AGENTS.md), which owns the
 standing rules and definition of done. Its session finishing workflow runs once the subject is complete
@@ -13,6 +13,45 @@ The complete state file before this cleanup is preserved in
 [the 2026-10-25 snapshot](docs/session-history.md#project-state-snapshot-2026-10-25),
 including every old decision, measurement, correction and retired-file explanation.
 That snapshot is historical and contains contradictions; current code, this handover and live specs take precedence.
+
+## Bundles and illustrated help — accepted
+
+User hand-tested latest standalone Windows build and confirmed it works as intended.
+Implemented movable playable bundles with linked/independent members, destructive
+relink confirmation, per-member editing/volume and scoped Stop. Bundle panel has
+inline image preparation, tint/brightness/glow and saved/live64px icon preview.
+Add-sounds uses the macro searchable/grouped picker with multi-selection and a
+whole-panel collapse preserving selection. Macros retain single selection.
+Top-right Help opens nine offline illustrated topics; matching hover highlight.
+Profile bundles use format5 and preserve nested uploads/link identities.
+
+Loop recovery handles a deferred pause after an owned rewind, disarms on actual
+progress, and fences Stop/unmount. Natural12-seek Windows diagnostic did not
+spontaneously reproduce; controlled before/after replay did. Z9 thresholds and
+fade arithmetic unchanged. New recovery Node15/15 and shared Z23 cover the race.
+A stale-audio test wait was corrected; Z22's one intermittent timing failure was
+not independently explained, but later focused and full native runs passed it.
+
+Verification: lint0errors/4knownwarnings (2 source+2 archived duplicate); Vite0;
+all17 Node checks pass (counts in logs/keep/z9-native-final-20261228/verification.md).
+Preflight16/16 and restore23/23, exits0. Full web474/0/0 exit0, final Windows480/0/3
+suite/wrapper1, Android471/0/3 exit1. Native WARNs are expected. Windows6 original
+keys/10uploads restored; Android18 keys cold-verified. Later UI-only corrections
+were tested by focused bundle/help38/0/0 exit0 and user acceptance; user explicitly
+requested specialized checks, and authorized finishing without another full run.
+Latest coverage49 suites/626 IDs (SB1–31, HG1–7); checker passes,43 shipped features covered.
+Latest standalone app: src-tauri/target/release/app.exe, custom-protocol release
+with embedded frontend; build exit0. No active test sessions/listeners; emulator
+may remain open. No user board overwritten by old snapshots.
+
+Production snapshot helper's post-save Node/libuv crash remains a tooling caveat:
+JSON saved but runner may discard backup variable. Use a fresh snapshot and cold
+proof; never reuse old hardcoded restore scripts on a newer user board.
+
+Completion workflow authorized: intended changes reviewed; final backup, commit,
+push verification and safe backup audit/prune underway. Preserve unique older
+backup content before deletion. Context already retained in backed-up state/history;
+no duplicate Codex context ZIP needed. Historical details live in session history.
 
 ## Fresh-install board layout
 
@@ -138,7 +177,7 @@ Macros are profile-owned. Restart replaces pending steps and keeps playing audio
 Scheduler tracks timers and pending audio reads (src/macroScheduler.js:2,
 src/useMacroRuns.js:5). Stop and profile changes fence outstanding reads
 (src/playbackRequests.js:3, src/App.jsx). Settings provides edit/run/restart/cancel.
-Full bundles format4 include macros and still import older bundles. Board Merge
+Full bundles format5 include playable sound bundles and macros and still import older bundles. Board Merge
 remaps steps by source sync identity and preserves local hotkeys (src/profileMerge.js).
 Controls files (.spellkeys) carry bindings, macros and sound identity references.
 Merge preview preserves existing conflicting shortcuts. Confirm writes both
@@ -234,7 +273,7 @@ export/import worked and persisted across relaunches.
 ### Sound priming
 
 - Priming is **one-shot, session-only**, consumed by the next trigger. No persisted key or bundle content.
-  Saved named layers (“Model B”) were **rejected by the user**; do not reintroduce them.
+  The earlier rejection of saved named layers was superseded by the user's December 27 playable-bundle request; priming itself remains session-only.
 - `primedRef` is authoritative: read and clear synchronously before any await to prevent double-consumption.
   React state drives display. Every card/keyboard/future hotkey trigger goes through `playWithPrimes`.
   A `_primeGroup` token lets Stop stop the complete triggered group.
@@ -270,7 +309,7 @@ export/import worked and persisted across relaunches.
   repairing affected profiles; native phases perform actual export. The user's current board also exported
   and parsed in memory: **366,906 bytes / 19 sounds / 7 uploaded files / format 1**.
 - `.spellcaster` is a plain zip with manifest/checksums, content-hash dedupe, uploaded files and profile settings.
-  Current format3 offers New profile / Merge on native and browser builds. Merge snapshots metadata first;
+  Current format5 offers New profile / Merge on native and browser builds. Merge snapshots metadata first;
   every import writes blobs before committing keys. Replace was removed. Missing exports refuse an incomplete bundle;
   unresolved imported sounds are dropped and reported. Custom background images and priming do not travel.
 - The per-file import report survives remount via the global one-shot notice. A separate progress dialog was
@@ -396,7 +435,7 @@ Native G5/G6b/G7b warnings remain expected; **0 FAIL** is the healthy signal.
 
 ## Backups
 
-- Current keeper `ttrpg-soundboard-backup-20261203-200028` verified 3477/3477 included files, 178 MB, exit 0. After cleanup commit 285e6f7 was pushed and remote-verified, two older backups were audited and removed; six differing entries were preserved under `logs/keep/handover-prune-20261203/`. All 3477 keeper hashes rechecked; exactly one backup remains. Final bookkeeping postdates keeper. Documentation-only cleanup passed `git diff --check`; no app suites rerun or new hand-test needed. No app processes started.
+- Completion keeper: ttrpg-soundboard-backup-20261228-223248,4194/4194 files,405.1MB,exit0 (MaxMB600). Final metadata postdates keeper. No backups pruned before verified push.
 
 - **Release-workflow recovery archive**: `%LOCALAPPDATA%/opencode/backup-prune-history/preserved-before-prune-bd219b9-20261028-release.zip`.
   26 differing older versions / 11 unique contents, all entries round-trip/hash verified.

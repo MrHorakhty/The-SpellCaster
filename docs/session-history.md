@@ -11587,3 +11587,69 @@ the temporary adb server were shut down. Profile storage checks passed 57/57,
 exit 0. No app source changed. Build, platform E2E and manual app hand-test were
 outside this local data reset.
 Project backup 20261227-133132 verified 3613/3613 files (329.4 MB), exit 0.
+
+## 2026-12-27 — Playable bundles and offline guide checkpoint (parked)
+
+Implemented linked/independent bundle members, editable sounds and volumes,
+confirmation using the currently edited member as overwrite source, staged
+cancellation, link identity across moves, nested upload export (format5), and a
+nine-topic offline illustrated guide. Added registered shared SB/HG coverage and
+soundBundles40/40; AGENTS gate5 now lists16 checks. The user explicitly requested
+parking after Windows due to low usage; no completion workflow was triggered.
+
+Lint0errors/4knownwarnings, build and coverage0 (49 suites/617 IDs), all16 Node
+checks0, Android preflight16/16 and restore23/23. Web473/0/0 exit0 and focused
+final editor/help30/0/0 exit0. Windows first477/2/3 (suite2/runner1) found two
+old format4 assertions, corrected to5. Latest478/1/3 (suite2/runner1) had only
+previously recorded Z9 paused-loop failure; all24 bundle and6 guide tests passed.
+Android full and user hand-test remain pending. A link-editor stale-source edge
+was corrected after review, verified by changing volume after opening Link.
+
+Both Windows runs restored original data. After the latest run a separate
+Explorer cold restart proved all6 original keys exactly match from disk; all10
+uploads match hashes with0 differences. Snapshot helper post-save libuv crash
+was observed repeatedly; JSON was intact but the runner discarded its backup
+variable, so cold proof was completed separately. Evidence and full actual
+counts: logs/keep/bundles-help-20261227/verification.md. Foreground interval
+ended; apps/test listeners closed. Release executable must be rebuilt for the
+last editor correction. Changes are uncommitted; claim stays with Codex while
+parked. No push/prune, no Android run, no user acceptance claimed. Pre-change
+backup143804 verified3622/3622 at400.2MB; review checkpoint152726 verified
+3742/3742 at401MB, both exit0 withMaxMB600. The400MB attempt aborted because
+retained diagnostic archives pushed legitimate size to400.2MB.
+
+Parked backup 20261227-154441 verified3853/3853 included files,401.6MB,exit0 (MaxMB600). Five source backups retained; none pruned. Windowless test-process orphan35168 was closed only after cold proof and path/window verification. All test apps/listeners are closed. Final bookkeeping postdates keeper. Claim remains active; no commit/push.
+
+## 2026-12-28 — Z9 recovery fix checkpoint, parked by user
+
+Natural native diagnostic: twelve seeks, no spontaneous reproduction; all six original keys restored and cold-verified FROM DISK. Controlled late pause after seeked reproduced the old stuck rewind; new loopRecovery guard recovered with actual progress. Stop/unmount fence pending play; original fades and Z9 assertions unchanged. Added shared Z23 and Node loopRecovery15/15; coverage49 suites/618 IDs. All17 Node checks pass (individual counts in logs/keep/z9-fix-20261228/verification.md), lint0errors/4knownwarnings, build0, focused playback23/0/0 exit0, full web474/0/0 exit0, Android preflight16/16 and restore23/23 exits0. Native diagnostic quiet interval ended; background web cleanup stopped captured PIDs26564/40088.
+
+User asked to finish background checks and park, so full post-fix Windows/Android were not started. Existing review executable is stale; feature hand-test/acceptance remain pending. Production snapshot helper's post-save libuv crash is unchanged: use a fresh snapshot and explicit cold proof next native run, never the hardcoded old Dec27 restore. Pre-change backup20261228-180455 verified3855/3855,401.6MB,exit0 (MaxMB600). Final backup follows. Claim stays active; changes uncommitted; no push/prune. Current docs preserve continuation context without a separate duplicate Codex context archive.
+
+Final parked backup20261228-183014 verified4010/4010 files,403.5MB,exit0. 7 source backup folders retained, none pruned. No test listeners on5173/9224/5233/9333/5238/9334 at checkpoint; no test sessions remain. Final backup metadata postdates keeper. Claim remains active.
+
+## 2026-12-28 — native validation completed
+
+First full Windows478/2/3 (suite2/wrapper1): Z23 accepted an old stopped Audio before new creation; fixed triggerOnce to await a new captured element. Z22 also failed once; unchanged assertion passed subsequent focused and full runs, intermittent timing cause not proven. Pre-edit backup205936 verified4021/4021,403.5MB,exit0. Headless playback23/0/0 exit0. Android first attempt failed before suite on stale Vite5173, launcher stopped before seeding and identified orphan cleared. Retry210542:471/0/3 exit1, all18 original keys cold-verified. Focused native212240:23/0/0 exit0, original6 keys cold-verified and uploads restored. Final full Windows212517:480/0/3, suite/wrapper1, expected native warnings. All10 uploads restored; final cold213801 matched6 original keys FROM DISK. Foreground interval ended. Production snapshot post-save libuv crash still exists; separate cold proof completed. Changes remain uncommitted; review executable stale and user hand-test pending, so no finishing workflow or claim release.
+Final native-verification backup20261228-213907: VERIFY OK4081/4081,404.9MB,exit0 (MaxMB600); nine folders retained, none pruned. Final metadata postdates keeper. Test apps/listeners closed; emulator may remain open. No running test sessions.
+
+Review build requested: Vite exit0; cargo release --locked --features tauri/custom-protocol exit0 in2m52s. src-tauri/target/release/app.exe40976384 bytes, timestamp2026-12-28 21:43:59, SHA256 9ACC173412E2D9CD9B9472C61DE28F9823A803890FF219BC77BE53B6BD45A6FC. Built for user acceptance, not yet hand-tested. Claim remains active. Pre-build backup214037 verified4083/4083,404.9MB,exit0.
+Final review-build backup214458 verified4086/4086,404.9MB,exit0. Eleven folders retained; none pruned. Final metadata postdates keeper.
+
+Bundle review correction: user clarified bundles should use macro's shared sound picker; macros unchanged. Add/relink now use searchable grouped SoundTargetPicker. Bundle icon/appearance opens existing sound image editor; no-audio bundle validation exemption allows Save. Help mobile/desktop hover matches Settings. User explicitly requested specialized tests only: bundle/help32/0/0 exit0 (SB25 image editor/no-audio save, HG7 hover), bundleNode40/40, macroNode13/13, build0, targeted lint0errors/2baselinewarnings. Coverage added only SB25/HG7 relative previous618 inventory (now620 IDs); full suites intentionally not run. Review release rebuild in progress; claim remains active pending acceptance.
+Updated review app built21:56:25,40976384 bytes, cargo exit0 in1m41s. Ready for user acceptance. No full suites run for this follow-up.
+Final bundle-picker backup215722 verified4113/4113,404.9MB,exit0; thirteen folders retained, none pruned. Final metadata postdates keeper. Changes uncommitted; claim active pending user acceptance.
+User rejected whole sound modal for bundle appearance. Replaced with inline image upload/prep, tint/brightness and glow enable/color/prominence; removed bundle no-audio exception. Added optional multi-selection to shared picker for bundle Add only; single relink and macro behavior unchanged. Pre-change backup220216 verified4114/4114,404.9MB,exit0. Specialized bundle/help34/0/0; bundleNode40/40, macroNode13/13, lint0errors/2baselinewarnings, Vite0. Further upload check/release build running. No full suites per explicit user direction.
+Final focused bundle/help35/0/0 exit0, actual inline PNG upload confirmed. Review executable rebuilt 2026-12-28 22:06:21, 40976896 bytes, cargo0. User acceptance pending. No full suites.
+Final inline bundle backup220716 verified4135/4135,405MB,exit0; fifteen folders retained, none pruned. Final metadata postdates keeper. Changes uncommitted; claim active pending user acceptance.
+Bundle icon display failure: upload preview worked but image loader excluded bundles and card/settings used legacy symbol renderer. Uploaded bundle icons now use shared sound-image load/tint/render with provenance; old symbol bundles remain compatible. SB29 verifies real PNG upload, save, reload, decoded card image. Focused36/0/0 exit0, Node bundle40/40, Vite0, lint0errors/2baselinewarnings. Pre-change backup221156 verified4136/4136,405MB,exit0. No full suites per user. Rebuild running.
+Bundle icon fix release rebuilt 2026-12-28 22:14:48, 40976896 bytes, cargo0. User acceptance pending; claim active.
+Final bundle icon fix backup221547 verified4150/4150,405MB,exit0. Seventeen backups retained; none pruned. Final metadata postdates keeper; user acceptance pending.
+User confirmed bundle icons work. Add-sounds panel now entirely collapsible via details/summary; preserves mounted selection. SB30 added and registered. Pre-change backup221737 verified4151/4151,405MB,exit0. Initial JSX closing-tag mismatch caught by lint, corrected before final checks; first focused attempt failed during that syntax error. Targeted lint/Vite pass; focused rerun/release in progress. No full suites.
+Whole-panel collapse verified37/0/0 exit0, native details visibility assertion corrected from layout rects to checkVisibility. Release build0 in2m09s. Latest executable ready. No full suites; claim active pending acceptance.
+Final collapse backup222120 verified4177/4177,405.1MB,exit0. Nineteen backups retained; no pruning. Final metadata postdates keeper; user acceptance pending.
+Bundle settings preview requested: dedicated64px Icon Preview, filename/removal, resolves saved uploaded icon and updates draft tint/brightness using shared recoloring. SB31 registered. Pre-edit backup222337 verified4178/4178,405.1MB,exit0. Lint0errors/2baselinewarnings. Specialized checks/release running; no full suites.
+Bundle settings preview final: focused38/0/0 exit0 including saved/live preview, Vite0, release build0. Latest executable ready; user acceptance pending; no full suites.
+Final bundle preview backup222747 verified4192/4192,405.1MB,exit0. Twenty-one backups retained; no pruning. Final metadata postdates keeper; user acceptance pending.
+User confirmed latest build works as intended and authorized commit/push/prune. No further full suites: prior full web474/0/0 exit0, Windows480/0/3 exit1, Android471/0/3 exit1; subsequent UI changes focused38/0/0 and user hand-tested. All17Node counts recorded in prior verification evidence; tooling16/16,23/23. Bundles/help marked shipped with SB/HG coverage references. Final audit/push/prune underway.
+Final completion keeper223248 verified4194/4194 files,405.1MB,exit0. Final metadata postdates keeper. Audit will preserve every differing older backup content in a verified recovery archive before removing older source backups, only after remote push verification.

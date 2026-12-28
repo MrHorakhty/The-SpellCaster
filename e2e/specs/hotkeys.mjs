@@ -105,7 +105,7 @@ export const hotkeys = {
           p.deleteProfile(imported.profileId);
           return {same,version:packed.manifest.formatVersion};
         })()`)
-        log('HOTKEY', 'HK21: native bundle v4 round trip preserves profile bindings', roundTrip?.same && roundTrip?.version === 4, roundTrip)
+        log('HOTKEY', 'HK21: native bundle v5 round trip preserves profile bindings', roundTrip?.same && roundTrip?.version === 5, roundTrip)
       } else console.log('SKIP HOTKEY HK21: native bundle engine; Node covers format and legacy import')
       await settings(); await click(`[data-profile-switch="${home}"]`)
       await reload(); await spy(); await record('Digit2', '2')

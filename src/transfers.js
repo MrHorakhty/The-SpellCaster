@@ -118,6 +118,7 @@ function makeIds(board, mint) {
 function copyRecord(record, kind, id) {
     const result = globalThis.structuredClone(record)
     delete result.syncId; delete result.updatedAt; delete result.deletedAt
+    delete result.bundleLinkKey
     if (kind !== 'category') result.id = id(kind)
     else if (result.id) result.id = id(kind)
     for (const field of children) if (Array.isArray(record[field])) {

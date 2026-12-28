@@ -438,7 +438,7 @@ async function webTransferTests(ctx, sourceId, sourceName, rehydrate) {
     const manifest = JSON.parse(new TextDecoder().decode(entries['manifest.json']));
     const data = JSON.parse(new TextDecoder().decode(entries['data.json']));
     log('BUNDLE', 'I24: browser download is a full compatible bundle with verified upload payloads',
-      ok(manifest.formatVersion === 4 && manifest.files.length > 0 && manifest.files.every(file => sha256(entries[file.path]) === file.sha256)), `bytes=${small.length} files=${manifest.files.length}`);
+      ok(manifest.formatVersion === 5 && manifest.files.length > 0 && manifest.files.every(file => sha256(entries[file.path]) === file.sha256)), `bytes=${small.length} files=${manifest.files.length}`);
 
     // A native-engine export, with a large audio file and uploaded PNG. This
     // exceeds the old localStorage ceiling without consuming metadata quota.

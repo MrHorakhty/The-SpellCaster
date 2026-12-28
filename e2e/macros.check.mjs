@@ -171,7 +171,7 @@ await check('merge keeps current chords and remaps imported macro ID collisions'
 await check('full bundle format carries macros and their shortcut targets', async () => {
     const saved = await exportBundle({ profileId: 'p_test', profileName: 'Test controls', data: payload, settings: {}, dataVersion: '3' })
     const unpacked = parseBundle(saved.bytes)
-    assert.equal(unpacked.manifest.formatVersion, 4)
+    assert.equal(unpacked.manifest.formatVersion, 5)
     assert.deepEqual(unpacked.data.macros, payload.macros)
     assert.equal(unpacked.data.hotkeys.bindings[0].target.macroId, 'm')
 })

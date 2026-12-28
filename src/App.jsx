@@ -7,9 +7,13 @@ import ControlFileSettings from './ControlFileSettings.jsx'
 import useMacroRuns from './useMacroRuns.js'
 import { MACROS_KEY, inspectMacros, requireMacros } from './macros.js'
 import { createPlaybackRequests } from './playbackRequests.js'
+import { createLoopRecovery } from './loopRecovery.js'
 import { CONTROL_EXTENSION, encodeControls, planControlImport } from './controlFile.js'
 import useGlobalShortcuts from './useGlobalShortcuts.js'
 import TransferDialog from './TransferDialog.jsx'
+import SoundBundleEditor from './SoundBundleEditor.jsx'
+import HelpGuide from './HelpGuide.jsx'
+import { bundlePlayback, isSoundBundle, soundIndex, liveBundleMembers } from './soundBundles.js'
 import { applyTransfer, sameTransferRef, transferContainers, transferSections, transferSource } from './transfers.js'
 import { normalizeRecords } from './profileRecords.js'
 import { useProfileRecords } from './useProfileRecords.js'
@@ -369,6 +373,8 @@ const bundledSoundAudio = new Set(bundledSounds.flatMap(sound =>
  */
 const migrateSoundFades = (sound) => {
     if (!sound || typeof sound !== 'object') return sound
+    if (isSoundBundle(sound)) return { ...sound, sounds: (Array.isArray(sound.sounds) ? sound.sounds : [])
+        .filter(member => member && typeof member === 'object').map(migrateSoundFades) }
     // Repair profiles already saved by the editor that invented this upload
     // marker. Catalogue membership proves these are shipped icons; no missing
     // uploaded file is silently reclassified or discarded.
@@ -901,7 +907,7 @@ const mapSoundContainers = (list, visit) => {
             }
 
             const mapped = key === 'sounds'
-                ? child.map(sound => (sound && typeof sound === 'object' ? visit(sound) : sound))
+                ? mapSoundContainers(child, visit).map(sound => (sound && typeof sound === 'object' ? visit(sound) : sound))
                 : mapSoundContainers(child, visit)
 
             if (mapped.some((value, i) => value !== child[i])) {
@@ -1636,9 +1642,13 @@ function AppBoard() {
     const [showSoundModal, setShowSoundModal] = useState(false)
     const [pendingIconFile, setPendingIconFile] = useState(null)
     useEffect(() => {
-        if (!showSoundModal) setPendingIconFile(null)
+        if (!showSoundModal) { setPendingIconFile(null); setBundleChildEditor(null) }
     }, [showSoundModal])
     const [editingSound, setEditingSound] = useState(null)
+    const [bundleEditor, setBundleEditor] = useState(null)
+    const [bundleChildEditor, setBundleChildEditor] = useState(null)
+    const [playbackNotice, setPlaybackNotice] = useState('')
+    const [pendingBundles, setPendingBundles] = useState({})
     const [soundFormData, setSoundFormData] = useState({
         name: '',
         type: '',
@@ -1690,11 +1700,11 @@ function AppBoard() {
     // doesn't leak into subsequent single-tab operations.
     useEffect(() => {
         if (!groupModalTargetId && !splitSoundTarget) return
-        if (!showSoundModal && !showCharacterModal && !showCategoryModal && !showMoveCopyModal) {
+        if (!showSoundModal && !bundleEditor && !showCharacterModal && !showCategoryModal && !showMoveCopyModal) {
             setGroupModalTargetId(null)
             setSplitSoundTarget(null)
         }
-    }, [groupModalTargetId, splitSoundTarget, showSoundModal, showCharacterModal, showCategoryModal, showMoveCopyModal])
+    }, [groupModalTargetId, splitSoundTarget, showSoundModal, bundleEditor, showCharacterModal, showCategoryModal, showMoveCopyModal])
 
     // Group management states
     const [showGroupModal, setShowGroupModal] = useState(false)
@@ -1708,6 +1718,7 @@ function AppBoard() {
     const [settingsSection, setSettingsSection] = useState('General')
     const [hotkeyDraft, setHotkeyDraft] = useState(null)
     const [showSettingsModal, setShowSettingsModal] = useState(false)
+    const [showHelpGuide, setShowHelpGuide] = useState(false)
     const [showAboutModal, setShowAboutModal] = useState(false)
     const [showRestoreConfirm, setShowRestoreConfirm] = useState(false)
     const [isFullscreen, setIsFullscreen] = useState(false)
@@ -1805,7 +1816,7 @@ function AppBoard() {
     // Use the same five-container traversal as profile export, including legacy
     // direct group sounds as well as group categories and characters.
     const iconSounds = useMemo(() => walkSoundContainers({ characters, environmentSounds, groups })
-        .flatMap(container => container.sounds), [characters, environmentSounds, groups])
+        .flatMap(container => container.sounds).filter(sound => !isSoundBundle(sound) || sound.iconDisplayName), [characters, environmentSounds, groups])
 
     // Load icons for sounds
     useEffect(() => {
@@ -2090,14 +2101,16 @@ function AppBoard() {
     // and scales by the master ratio, which is a different operation.
     const updateSoundVolume = (soundId, level) => {
         const soundVolume = normalizeSoundVolume(level)
-        const target = masterVolume * soundVolume
 
         audioElementsRef.current.forEach((audio) => {
-            if (!audio || audio._soundId !== soundId) {
+            if (!audio || audio._soundId !== soundId && audio._bundleId !== soundId) {
                 return
             }
 
-            audio._soundVolume = soundVolume
+            if (audio._bundleId === soundId) audio._bundleVolume = soundVolume
+            else audio._memberVolume = soundVolume
+            audio._soundVolume = (audio._memberVolume ?? soundVolume) * (audio._bundleVolume ?? 1)
+            const target = masterVolume * audio._soundVolume
             audio._baseVolume = target
             rescaleAudioTarget(audio, target)
         })
@@ -2480,6 +2493,12 @@ function AppBoard() {
         }
 
         if (editingSound) {
+            if (bundleChildEditor) {
+                bundleChildEditor.save(payload)
+                setBundleChildEditor(null)
+                setShowSoundModal(false)
+                return
+            }
             updateSound(editingSound.id, payload)
         } else {
             if (!addSound(payload)) return
@@ -2540,7 +2559,8 @@ function AppBoard() {
             // the sound. They are normalised by normalizeStoredFileList above, so
             // a new sound's fades survive without being listed here (FADE_SPEC §4
             // row 1 was written before the fields moved onto the file entries).
-            volume: normalizeSoundVolume(newSoundData.volume)
+            volume: normalizeSoundVolume(newSoundData.volume),
+            ...(isSoundBundle(newSoundData) ? { kind: 'bundle', sounds: newSoundData.sounds || [], loop: false, type: 'Sound Bundle' } : {})
         }
 
         if (splitSoundTarget) {
@@ -2644,120 +2664,7 @@ function AppBoard() {
             volume: normalizeSoundVolume(newSoundData.volume)
         }
 
-        if (splitSoundTarget) {
-            const targetId = splitSoundTarget.itemId
-            if (splitSoundTarget.containerType === 'groupCharacter') {
-                setGroups(prev => prev.map(group =>
-                    group.id === splitSoundTarget.groupId
-                        ? {
-                            ...group,
-                            characters: (group.characters || []).map(ch =>
-                                ch.id === targetId
-                                    ? { ...ch, sounds: (ch.sounds || []).map(s => s.id === soundId ? { ...s, ...updatedSound } : s) }
-                                    : ch
-                            )
-                        }
-                        : group
-                ))
-            } else if (splitSoundTarget.containerType === 'group') {
-                setGroups(prev => prev.map(group =>
-                    group.id === splitSoundTarget.groupId
-                        ? {
-                            ...group,
-                            categories: (group.categories || []).map(cat =>
-                                cat.category === targetId
-                                    ? { ...cat, sounds: (cat.sounds || []).map(s => s.id === soundId ? { ...s, ...updatedSound } : s) }
-                                    : cat
-                            )
-                        }
-                        : group
-                ))
-            } else if (splitSoundTarget.containerType === 'character') {
-                setCharacters(prev => prev.map(character =>
-                    character.id === targetId
-                        ? {
-                            ...character,
-                            sounds: (character.sounds || []).map(sound =>
-                                sound.id === soundId ? { ...sound, ...updatedSound } : sound
-                            )
-                        }
-                        : character
-                ))
-            } else if (splitSoundTarget.containerType === 'environment') {
-                setEnvironmentSounds(prev => prev.map(category =>
-                    category.category === targetId
-                        ? {
-                            ...category,
-                            sounds: (category.sounds || []).map(sound =>
-                                sound.id === soundId ? { ...sound, ...updatedSound } : sound
-                            )
-                        }
-                        : category
-                ))
-            }
-        } else if (tabType === 'characters' && activeCharacter) {
-            setCharacters(prev => prev.map(character =>
-                character.id === currentActiveCharId
-                    ? {
-                        ...character,
-                        sounds: (character.sounds || []).map(sound =>
-                            sound.id === soundId ? { ...sound, ...updatedSound } : sound
-                        )
-                    }
-                    : character
-            ))
-        } else if (tabType === 'environment' && activeEnvironmentCategory) {
-            setEnvironmentSounds(prev => prev.map(category =>
-                category.category === currentActiveEnvId
-                    ? {
-                        ...category,
-                        sounds: (category.sounds || []).map(sound =>
-                            sound.id === soundId ? { ...sound, ...updatedSound } : sound
-                        )
-                    }
-                    : category
-            ))
-        } else if (tabType === 'groups' && activeGroup) {
-            if (activeGroup.mode === 'characters' && activeGroupCharacter) {
-                setGroups(prev => prev.map(group =>
-                    group.id === activeGroup.id
-                        ? {
-                            ...group,
-                            characters: (group.characters || []).map(ch =>
-                                ch.id === activeGroupCharacterId
-                                    ? {
-                                        ...ch,
-                                        sounds: (ch.sounds || []).map(sound =>
-                                            sound.id === soundId ? { ...sound, ...updatedSound } : sound
-                                        )
-                                    }
-                                    : ch
-                            )
-                        }
-                        : group
-                ))
-            } else if (activeGroupCategoryObj) {
-                setGroups(prev => prev.map(group =>
-                    group.id === activeGroup.id
-                        ? {
-                            ...group,
-                            categories: (group.categories || []).map(cat =>
-                                cat.category === activeGroupCategory
-                                    ? {
-                                        ...cat,
-                                        sounds: (cat.sounds || []).map(sound =>
-                                            sound.id === soundId ? { ...sound, ...updatedSound } : sound
-                                        )
-                                    }
-                                    : cat
-                            )
-                        }
-                        : group
-                ))
-            }
-        } else {
-            console.error('updateSound: no target container for sound', soundId)
-        }
+        patchSoundById(soundId, updatedSound)
     }
 
     const moveSound = (draggedId, targetId, containerType, containerId, groupId = null, previewRects = null) => {
@@ -2922,6 +2829,33 @@ function AppBoard() {
         return map
     }, [characters, environmentSounds, groups])
 
+    const bundleSoundIndex = useMemo(() => soundIndex(allSoundContainers()), [characters, environmentSounds, groups])
+
+    const openNewSoundBundle = ref => {
+        setSplitSoundTarget({ containerType: ref.containerType, itemId: ref.containerId, groupId: ref.groupId || null })
+        setBundleEditor({ id: mintId('bundle'), kind: 'bundle', name: '', type: 'Sound Bundle',
+            icon: 'Music2', color: '#84cc16', brightness: 1, volume: 1, loop: false, sounds: [] })
+    }
+    const saveSoundBundle = (bundle, changes) => {
+        const index = soundIndex(allSoundContainers())
+        changes = { ...changes }
+        for (const member of liveBundleMembers(bundle)) {
+            const original = member.linkSyncId && index.bySync.get(member.linkSyncId)
+            if (original) changes[original.id] = { ...changes[original.id], bundleLinkKey: original.bundleLinkKey || member.linkSyncId }
+        }
+        for (const id of Object.keys(changes)) if (!index.byId.has(id)) throw new Error('A linked sound was removed while you were editing. Reopen the bundle and try again.')
+        if (!bundleEditor.syncId && !getSoundDestination(tabType, splitSoundTarget)) throw new Error('Choose a destination for this bundle.')
+        const patch = sound => sound.id === bundle.id ? { ...sound, ...bundle } : changes[sound.id] ? { ...sound, ...changes[sound.id] } : sound
+        setCharacters(previous => mapSoundContainers(previous, patch))
+        setEnvironmentSounds(previous => mapSoundContainers(previous, patch))
+        setGroups(previous => mapSoundContainers(previous, patch))
+        if (!bundleEditor.syncId) addSound(bundle)
+        for (const [id, fields] of Object.entries(changes)) if ('volume' in fields) updateSoundVolume(id, fields.volume)
+        for (const member of liveBundleMembers(bundle)) if (!member.linkSyncId) updateSoundVolume(member.id, member.volume)
+        updateSoundVolume(bundle.id, bundle.volume)
+        setBundleEditor(null)
+    }
+
     // -- File ownership ------------------------------------------------------
     //
     // Copy shares the source's audio reference, so two sounds can legitimately
@@ -2941,7 +2875,8 @@ function AppBoard() {
         // A custom icon is a stored file too, and dies by the identical mechanism.
         // Safe to compare against emoji/lucide names: they never equal a
         // storedName, which always carries the `icon_<rand>_<name>` shape.
-        sound.icon === storedName
+        sound.icon === storedName ||
+        isSoundBundle(sound) && liveBundleMembers(sound).some(member => soundReferencesFile(member, storedName))
 
     // `excludeRef` is the container whose claim on the file is ending, so its own
     // sounds do not count as "somewhere else". A whole group is excluded with a
@@ -2983,6 +2918,7 @@ function AppBoard() {
         const names = new Set()
         ;(sounds || []).forEach(sound => {
             stopSoundInstances(sound.id)
+            if (isSoundBundle(sound)) removeContainerFiles(liveBundleMembers(sound), excludeRef)
             ;(sound.files || []).forEach(file => names.add(file.storedName || file.name || file.url))
             if (sound.icon) names.add(sound.icon)
         })
@@ -3094,12 +3030,16 @@ function AppBoard() {
     )
 
     const renderTransferButton = ref => editMode && ref && (
+        <>
+        <button type="button" data-add-bundle title="Add Sound Bundle" onClick={() => openNewSoundBundle(ref)}
+            className="min-h-[44px] shrink-0 rounded-lg bg-dark-700 px-2 text-xs text-lime-400 hover:bg-dark-600">+ Bundle</button>
         <button type="button" data-transfer-current data-transfer-container={JSON.stringify(ref)}
             title="Move or Copy Container" aria-label="Move or Copy Container"
             onClick={() => openContainerTransfer(ref)}
             className="min-h-[44px] min-w-[44px] flex items-center justify-center p-2 rounded-lg bg-dark-700 text-lime-400 hover:bg-dark-600 shrink-0">
             <ArrowRightLeft size={16} />
         </button>
+        </>
     )
     // Esc closes the picker. Registered in the capture phase so it runs before the
     // drawer's own Escape handler (App.jsx:722, bubble phase on document): stopping
@@ -3619,6 +3559,7 @@ function AppBoard() {
     }
 
     const renderSettingsSoundIcon = sound => {
+        if (isSoundBundle(sound) && !sound.iconDisplayName) return renderIcon(sound.icon || 'Music2', { size: 16 })
         const SoundIcon = getSoundIcon(sound.type)
         return sound.icon ? <img alt="" className="h-4 w-4 shrink-0 object-contain"
             src={tintedIcons[`${sound.icon}|${sound.color || 'default'}|${sound.brightness || 1}`] || loadedIcons[sound.icon] || `/assets/${sound.icon}`} /> :
@@ -4225,12 +4166,38 @@ function AppBoard() {
     const playSound = async (sound, options = {}) => {
         if (editMode) return
 
+        if (isSoundBundle(sound)) {
+            const { members, missing } = bundlePlayback(sound, bundleSoundIndex)
+            setPlaybackNotice(missing.length ? `${sound.name}: ${missing.length} missing linked sound(s) skipped. Open the bundle to relink or remove them.` : '')
+            const request = playbackRequests.begin(sound.id, options.primeGroupId)
+            const pendingId = mintId('bundleplay')
+            setPendingBundles(previous => ({ ...previous, [pendingId]: sound.id }))
+            let prepared = 0, release
+            const allPrepared = new Promise(resolve => { release = resolve })
+            try {
+                await Promise.all(members.map(({ sound: member }) => playSound(member, {
+                    ...options, bundleId: sound.id, bundleVolume: normalizeSoundVolume(sound.volume),
+                    current: () => request.current() && options.current?.() !== false,
+                    prepared: () => { if (++prepared === members.length) release() }, allPrepared,
+                })))
+            } finally {
+                request.finish()
+                setPendingBundles(previous => {
+                    const next = { ...previous }
+                    delete next[pendingId]
+                    return next
+                })
+            }
+            return
+        }
+
         if (!audioEnabled) {
             enableAudio()
         }
 
         const soundKey = sound.id
-        const soundVolume = normalizeSoundVolume(sound.volume)
+        const memberVolume = normalizeSoundVolume(sound.volume)
+        const soundVolume = memberVolume * (options.bundleVolume ?? 1)
         const baseVolume = masterVolume * soundVolume
         const normalizedFiles = normalizeStoredFileList(sound.files || [])
         let fileToPlay
@@ -4270,11 +4237,23 @@ function AppBoard() {
             if (!request.current() || !objectUrlsActive.current || options.current?.() === false ||
                 readProfileIndex().activeProfileId !== activeProfileId) {
                 if (createdBlobUrl) URL.revokeObjectURL(createdBlobUrl)
+                request.finish()
                 return
             }
-        } finally {
+        } catch (error) {
             request.finish()
+            throw error
+        } finally {
+            options.prepared?.()
         }
+        try {
+            await options.allPrepared
+            if (!request.current() || !objectUrlsActive.current || options.current?.() === false ||
+                readProfileIndex().activeProfileId !== activeProfileId) {
+                if (createdBlobUrl) URL.revokeObjectURL(createdBlobUrl)
+                return
+            }
+        } finally { request.finish() }
         const audio = new Audio(soundUrl)
         audio.loop = false
         // The sound's own level is a trim on the master volume. Record both parts
@@ -4285,6 +4264,9 @@ function AppBoard() {
         audio._blobUrl = createdBlobUrl
         audio._soundId = soundKey
         audio._soundVolume = soundVolume
+        audio._memberVolume = memberVolume
+        audio._bundleVolume = options.bundleVolume ?? 1
+        audio._bundleId = options.bundleId || null
         audio._baseVolume = baseVolume
         // Sounds started together by one primed trigger share a token, so the
         // card's stop button can stop the whole group rather than one of them.
@@ -4299,6 +4281,8 @@ function AppBoard() {
         }))
 
         const cleanupAudio = (instanceKey, audioEl) => {
+            audioEl._loopRecovery?.dispose()
+            audioEl._loopRecovery = null
             if (audioEl.fadeInInterval) {
                 clearInterval(audioEl.fadeInInterval)
             }
@@ -4390,7 +4374,13 @@ function AppBoard() {
             // "add a fade-out to soften the seam" would be advice the code
             // does not honour - the seam would cut to silence either way.
             const seamTarget = () => audio._baseVolume ?? baseVolume
+            const loopRecovery = createLoopRecovery(audio, { onError: error => {
+                console.error('Loop resume failed:', error)
+                cleanupAudio(audioInstanceKey, audio)
+            } })
+            audio._loopRecovery = loopRecovery
             const atSeam = () => {
+                loopRecovery.arm()
                 audio.currentTime = 0
                 audio._seamFadeOut = false
                 if (audio.fadeOutInterval) {
@@ -4409,19 +4399,16 @@ function AppBoard() {
                     // back, or the loop would be silent from the first repeat.
                     audio.volume = seamTarget()
                 }
-                // Seeking can clear the ended state before its event runs.
-                // Resume here as well when the watchdog reaches a paused seam.
-                if (audio.paused && !audio.stopped) {
-                    audio.play().catch(error => {
-                        if (!audio.stopped) console.error('Loop resume failed:', error)
-                        cleanupAudio(audioInstanceKey, audio)
-                    })
-                }
+                // The paused flag can change after the seek settles. Event and
+                // watchdog checks cover that deferred pause as well as an end.
+                loopRecovery.check()
             }
             const seekTo = () => {
                 if (audio.stopped) {
                     return
                 }
+                loopRecovery.check()
+                if (audio.seeking) return
                 if (!Number.isFinite(audio.duration) || audio.duration <= 0) {
                     return
                 }
@@ -4452,7 +4439,10 @@ function AppBoard() {
                     cleanupAudio(audioInstanceKey, audio)
                     return
                 }
-                atSeam()
+                // A queued ended event may arrive after the watchdog already
+                // rewound. Recover that seek without restarting its fade twice.
+                if (audio.ended || audio.currentTime >= audibleEnd(audio.duration, fileToPlay.playUntil)) atSeam()
+                else loopRecovery.check()
             })
         }
 
@@ -4476,7 +4466,7 @@ function AppBoard() {
     }
 
     const isSoundPlaying = (soundId) => {
-        return Array.from(audioElementsRef.current.values()).some(audio => audio._soundId === soundId)
+        return Object.values(pendingBundles).includes(soundId) || Array.from(audioElementsRef.current.values()).some(audio => audio._soundId === soundId || audio._bundleId === soundId)
     }
 
     // Instantly stop an audio instance and remove it from tracking
@@ -4486,6 +4476,8 @@ function AppBoard() {
         }
 
         audio.stopped = true
+        audio._loopRecovery?.dispose()
+        audio._loopRecovery = null
 
         if (audio.fadeInInterval) {
             clearInterval(audio.fadeInInterval)
@@ -4524,9 +4516,10 @@ function AppBoard() {
 
     // Stop every playing instance of a sound, regardless of edit mode
     const stopSoundInstances = (soundId) => {
+        setPendingBundles(previous => Object.fromEntries(Object.entries(previous).filter(([, id]) => id !== soundId)))
         playbackRequests.stopSound(soundId)
         Array.from(audioElementsRef.current.entries())
-            .filter(([, audio]) => audio._soundId === soundId)
+            .filter(([, audio]) => audio._soundId === soundId || audio._bundleId === soundId)
             .forEach(([instanceKey, audio]) => {
                 stopAudioInstance(instanceKey, audio)
             })
@@ -4537,6 +4530,7 @@ function AppBoard() {
     }
 
     const stopAllAudio = () => {
+        setPendingBundles({})
         playbackRequests.stopAll()
         const audioInstances = Array.from(audioElementsRef.current.entries())
 
@@ -4551,7 +4545,7 @@ function AppBoard() {
     // instances, and stopAllSounds is unaffected either way.
     const stopTrigger = (sound) => {
         const entries = Array.from(audioElementsRef.current.entries())
-        const own = entries.filter(([, audio]) => audio._soundId === sound.id)
+        const own = entries.filter(([, audio]) => audio._soundId === sound.id || audio._bundleId === sound.id)
         const groupId = own.map(([, audio]) => audio._primeGroup).find(Boolean)
         if (!groupId) {
             stopSound(sound)
@@ -4702,7 +4696,7 @@ function AppBoard() {
     // blocks the interval between a synchronous switch and React's remount.
     const hotkeyBlocked = editMode || isPanelOpen || showSoundModal || pendingIconFile ||
         showCharacterModal || showCategoryModal || showGroupModal || showMoveCopyModal ||
-        showSettingsModal || showAboutModal || showRestoreConfirm || showDeleteConfirm || !!bundleBusy
+        showSettingsModal || showHelpGuide || !!bundleEditor || showAboutModal || showRestoreConfirm || showDeleteConfirm || !!bundleBusy
     const globalHotkeys = useGlobalShortcuts({ native: isTauri, profileId: activeProfileId,
         rows: hotkeyState.payload.bindings.filter(row => row.global && resolveHotkey(row, hotkeyTargetList)),
         blocked: hotkeyBlocked,
@@ -5114,7 +5108,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                 marginBottom: `${4 * boxSize}px`
                             }}
                         >
-                            {sound.icon ? (
+                            {isSoundBundle(sound) && !sound.iconDisplayName ? renderIcon(sound.icon || 'Music2', { fallback: <Music2 size={40 * boxSize} />, size: 40 * boxSize }) : sound.icon ? (
                                 <img
                                     src={tintedIcons[`${sound.icon}|${sound.color || 'default'}|${sound.brightness || 1}`] || loadedIcons[sound.icon] || `/assets/${sound.icon}`}
                                     alt={sound.name}
@@ -5152,7 +5146,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                     lineHeight: `${16 * boxSize}px`
                                 }}
                             >
-                                {sound.type}
+                                {isSoundBundle(sound) ? `${liveBundleMembers(sound).length} sounds · Bundle` : sound.type}
                             </div>
 
                             {/* Loop Indicator */}
@@ -5240,10 +5234,10 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                             <Trash2 size={actionIconSize} />
                         </button>
                         <button
-                            onClick={async () => { if (splitTarget) setSplitSoundTarget(splitTarget); await openEditSoundModal(sound) }}
+                            onClick={async () => { if (splitTarget) setSplitSoundTarget(splitTarget); if (isSoundBundle(sound)) setBundleEditor(sound); else await openEditSoundModal(sound) }}
                             className={`absolute top-1 right-1 p-0.5 rounded-full bg-blue-600 text-white hover:bg-blue-700 transition-colors z-10 ${isMobile ? 'flex items-center justify-center opacity-100' : 'flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100'}`}
                             style={{ width: actionSize, height: actionSize }}
-                            title="Edit Sound"
+                            title={isSoundBundle(sound) ? "Edit Sound Bundle" : "Edit Sound"}
                         >
                             <Edit size={actionIconSize} />
                         </button>
@@ -5742,6 +5736,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                     className="shrink-0"
                     style={isMobile ? { paddingTop: 'env(safe-area-inset-top)' } : undefined}
                 >
+                    {playbackNotice && <p role="alert" className="px-3 py-2 text-amber-300">{playbackNotice}<button type="button" onClick={() => setPlaybackNotice('')} className="ml-3 underline">Dismiss</button></p>}
                     {macroRuns.error && !showSettingsModal && <p role="alert" className="px-3 py-2 text-amber-300">{macroRuns.error}</p>}
                     {/* Import summary. It renders on the mount AFTER the import's remount,
                         because that is the only place a message about it can survive: the
@@ -5810,11 +5805,11 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                 {isMobile ? (
                     <div className="w-full px-4 pb-2 pt-3" style={{ paddingTop: 'max(env(safe-area-inset-top), 12px)' }}>
                         <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center space-x-2 shrink-0">
-                                <img src="/assets/Icon.png" alt="App Icon" className="h-10 w-10" />
-                                <h1 className="text-2xl font-fantaisie tracking-wider whitespace-nowrap">The SpellCaster</h1>
+                            <div className="flex min-w-0 flex-1 items-center space-x-2">
+                                <img src="/assets/Icon.png" alt="App Icon" className="h-10 w-10 shrink-0" />
+                                <h1 title="The SpellCaster" className="min-w-0 truncate text-2xl font-fantaisie tracking-wider">The SpellCaster</h1>
                             </div>
-                            <div className="flex items-center gap-1">
+                            <div className="flex shrink-0 items-center gap-1">
                                 {/* Priming is one-shot, so mis-primes are likely and
                                     un-priming one card at a time is a poor way out. */}
                                 {renderUndoPriming()}
@@ -5829,7 +5824,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                 )}
                                 <button
                                     onClick={stopAllSounds}
-                                    disabled={Object.keys(soundInstances).length === 0 && macroRuns.running.length === 0}
+                                    disabled={Object.keys(soundInstances).length === 0 && Object.keys(pendingBundles).length === 0 && macroRuns.running.length === 0}
                                     className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:bg-dark-700 disabled:text-slate-500 disabled:cursor-not-allowed transition-colors"
                                     title="Stop All Sounds"
                                 >
@@ -5842,6 +5837,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                 >
                                     <Settings size={18} />
                                 </button>
+                                <button type="button" title="Help" aria-label="Help" onClick={() => setShowHelpGuide(true)} className="min-h-[44px] min-w-[44px] rounded-lg bg-dark-700 hover:bg-dark-600 transition-colors text-lg font-bold text-slate-200">?</button>
                             </div>
                         </div>
                         <div className="flex items-center justify-center gap-2 mt-2">
@@ -6081,7 +6077,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                             {/* Stop All Sounds Button */}
                             <button
                                 onClick={stopAllSounds}
-                                disabled={Object.keys(soundInstances).length === 0 && macroRuns.running.length === 0}
+                                disabled={Object.keys(soundInstances).length === 0 && Object.keys(pendingBundles).length === 0 && macroRuns.running.length === 0}
                                 className="px-4 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:bg-dark-700 disabled:text-slate-500 disabled:cursor-not-allowed transition-colors"
                                 title="Stop All Sounds"
                             >
@@ -6109,6 +6105,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                             >
                                 <Settings size={20} />
                             </button>
+                            <button type="button" title="Help" aria-label="Help" onClick={() => setShowHelpGuide(true)} className="min-h-11 min-w-11 rounded-lg bg-dark-700 hover:bg-dark-600 transition-colors text-xl font-bold text-slate-200">?</button>
                         </div>
                     </div>
                 </div>
@@ -6886,6 +6883,11 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                 )}
             </div>
 
+            {showHelpGuide && <HelpGuide onClose={() => { setShowHelpGuide(false); window.requestAnimationFrame(() => document.querySelector('button[title="Help"]')?.focus()) }} />}
+            {bundleEditor && <SoundBundleEditor bundle={bundleEditor} containers={allSoundContainers()} suspended={showSoundModal}
+                targets={soundTargets} renderSoundIcon={renderSettingsSoundIcon} renderGroupIcon={icon => renderIcon(icon, { fallback: <Folder size={16} /> })} onClose={() => { setBundleEditor(null); setBundleChildEditor(null) }}
+                onEditSound={async (sound, save, linked) => { setBundleChildEditor({ save, linked }); await openEditSoundModal(sound) }}
+                resolveIcon={async name => await getUploadedFile(name) || `/assets/${name}`} tintIcon={recolorImageToColor} onStoreIcon={async (blob, displayName) => { const name = toStoredFileName('icon', displayName); await storeUploadedFile(name, blob, { throwOnError: true }); return { name, preview: getObjectUrlForBlob(name, blob) } }} onSave={saveSoundBundle} />}
             {/* Sound Modal */}
             {showSoundModal && pendingIconFile && (
                 <IconPrepDialog key={pendingIconFile.name + pendingIconFile.lastModified}
@@ -6909,6 +6911,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                 </button>
                             </div>
 
+                            {bundleChildEditor?.linked && <p role="status" className="mb-3 text-sm text-amber-200">This is a linked sound. Its original and every other link change when you save the bundle.</p>}
                             <form onSubmit={handleSoundFormSubmit}>
                                 {!editingSound && !getSoundDestination(tabType, splitSoundTarget) && <p role="alert" className="px-6 py-3 text-amber-300">The destination is no longer available. Close this form and select a category or character before adding a sound.</p>}
                                 <div className="space-y-4">

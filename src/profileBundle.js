@@ -48,6 +48,7 @@ import { webUploads } from './webUploads.js'
 import { HOTKEYS_KEY, requireHotkeys } from './hotkeys.js'
 import { MACROS_KEY, requireMacros } from './macros.js'
 import { mergeProfileRecords, summarizeMerge } from './profileMerge.js'
+import { isSoundBundle } from './soundBundles.js'
 
 import {
     profileKeys,
@@ -64,7 +65,7 @@ import {
 // v3 retains record identities/timestamps and deletion markers. Older readers
 // must refuse it: displaying tombstones or stripping them resurrects deletions.
 // v1/v2 bundles remain importable; absent record timestamps mean epoch.
-export const BUNDLE_FORMAT_VERSION = 4
+export const BUNDLE_FORMAT_VERSION = 5
 export const BUNDLE_EXTENSION = '.spellcaster'
 
 /** Zip chunk size. Large enough to matter, small enough to yield. */
@@ -224,7 +225,9 @@ function groupNameOf(data, groupId) {
 export function walkSoundContainers(data) {
     const containers = []
     const add = (kind, id, groupId, label, sounds) => {
-        containers.push({ kind, id, groupId, label, sounds: Array.isArray(sounds) ? sounds.filter(s => !s.deletedAt) : [] })
+        const live = Array.isArray(sounds) ? sounds.filter(s => s && !s.deletedAt) : []
+        containers.push({ kind, id, groupId, label, sounds: live })
+        for (const sound of live) if (isSoundBundle(sound)) add('soundBundle', sound.id, groupId, `${label} / ${sound.name}`, sound.sounds)
     }
     const source = data || {}
 
@@ -456,6 +459,7 @@ export async function buildBundleBlobs(uploads, store) {
 function rewriteSound(sound, remap) {
     if (!sound || typeof sound !== 'object') return sound
     const out = { ...sound }
+    if (isSoundBundle(sound)) out.sounds = (sound.sounds || []).map(member => rewriteSound(member, remap))
 
     if (Array.isArray(sound.files)) {
         out.files = sound.files.map(entry => {
@@ -789,7 +793,8 @@ export function pruneUnresolvableSounds(data, manifestFiles) {
         if (soundIsResolvable(sound)) return true
         dropped.push({ name: sound.name, label })
         return false
-    })
+    }).map(sound => isSoundBundle(sound) && !sound.deletedAt
+        ? { ...sound, sounds: mapSounds(sound.sounds, `${label} / ${sound.name}`) } : sound)
 
     const out = {
         // `settings` is carried through untouched. It is not sound content, but

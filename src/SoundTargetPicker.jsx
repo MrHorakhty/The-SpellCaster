@@ -3,7 +3,7 @@ import { useState } from 'react'
 
 export const targetKey = target => target.macroId ? `macro:${target.macroId}` : `sound:${target.soundId}`
 
-export default function SoundTargetPicker({ targets, value, onSelect, disabled, renderIcon, targetIcon, hotkeys = false }) {
+export default function SoundTargetPicker({ targets, value, values, onSelect, disabled, renderIcon, targetIcon, hotkeys = false }) {
     const [query, setQuery] = useState('')
     const [collapsedGroups, setCollapsedGroups] = useState({})
     const search = query.trim().toLocaleLowerCase()
@@ -51,7 +51,7 @@ export default function SoundTargetPicker({ targets, value, onSelect, disabled, 
                     {section.label && <h5 className="flex items-center gap-2 px-2 py-1 text-xs text-slate-300">{renderIcon(section.icon)}{section.label}</h5>}
                     {section.entries.map((entry, index) => {
                         const key = targetKey(entry.target)
-                        const selected = value === key
+                        const selected = values ? values.includes(key) : value === key
                         const ambiguous = targetCounts.get(key) !== 1
                         return <button key={index} type="button" data-hotkey-target={hotkeys ? entry.target.soundId : undefined} data-hotkey-macro={hotkeys ? entry.target.macroId : undefined}
                             data-macro-sound-option={hotkeys ? undefined : entry.target.soundId}
@@ -66,6 +66,6 @@ export default function SoundTargetPicker({ targets, value, onSelect, disabled, 
             </div>)}
             {!matchingTargets.length && <p className="p-3 text-sm text-slate-400">{hotkeys ? 'No sounds or macros match.' : 'No sounds match.'} Try another name or location.</p>}
         </div>
-        <p className="text-xs text-slate-300" data-hotkey-selection={hotkeys ? true : undefined}>Selected: {targets.find(entry => targetKey(entry.target) === value)?.label || (hotkeys ? 'Choose a sound or macro above' : 'Choose a sound above')}</p>
+        <p className="text-xs text-slate-300" data-hotkey-selection={hotkeys ? true : undefined}>Selected: {values ? `${values.length} sounds` : targets.find(entry => targetKey(entry.target) === value)?.label || (hotkeys ? 'Choose a sound or macro above' : 'Choose a sound above')}</p>
     </div>
 }
