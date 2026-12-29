@@ -40,6 +40,11 @@ import { TRANSACTION_KEY, commitTransaction, recoverTransaction, readTransaction
 export const PROFILE_INDEX_KEY = 'spellcaster_profiles'
 export const PROFILE_PREFIX = 'profile:'
 export const UPLOADS_ROOT = 'uploads'
+export const DELETED_BUILTIN_GROUPS_KEY = 'ttrpg_deleted_builtin_groups'
+
+export function normalizeDeletedBuiltinGroups(value) {
+    return Array.isArray(value) ? ['characters', 'environment'].filter(group => value.includes(group)) : []
+}
 
 // Deliberately NOT namespaced. See rule 2 above.
 export const GLOBAL_KEYS = new Set(['localStorageMigrationCompleted', 'spellcaster_reorder_animation'])

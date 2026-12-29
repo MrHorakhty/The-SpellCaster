@@ -245,7 +245,7 @@ await ok('the imported board deep-compares to the exported one', () => {
   assert.deepEqual(strip(got), strip(want))
 })
 
-await ok('boxSize, background and section icons all follow the profile', () => {
+await ok('boxSize, background, section icons and built-in group deletions follow the profile', async () => {
   assert.equal(ls.getItem(`profile:${imported.profileId}:boxSize`), '1.5')
   const bg = JSON.parse(ls.getItem(`profile:${imported.profileId}:backgroundSettings`))
   assert.equal(bg.theme, 'Forest')
@@ -253,6 +253,14 @@ await ok('boxSize, background and section icons all follow the profile', () => {
   assert.equal(bg.imagePreview, '', 'the custom background image must NOT have been imported')
   assert.equal(ls.getItem(`profile:${imported.profileId}:ttrpg_characters_icon`), 'Shield')
   assert.equal(ls.getItem(`profile:${imported.profileId}:ttrpg_environment_icon`), 'Music')
+  const removed = await bundle.exportBundle({
+    profileId: A, profileName: 'No Built-in Groups', data: { characters: [], environmentSounds: [], groups: [] },
+    settings: { deletedBuiltinGroups: ['characters', 'environment', 'unknown'] }, store: blobs.store,
+  })
+  const restored = await bundle.importBundle(removed.bytes, { mode: 'new', normalize, dataVersion: '3', setActive: false, store: blobs.store })
+  assert.deepEqual(JSON.parse(storage.readProfileValue(restored.profileId, storage.DELETED_BUILTIN_GROUPS_KEY)), ['characters', 'environment'])
+  assert.equal(storage.readProfileValue(A, storage.DELETED_BUILTIN_GROUPS_KEY), null)
+  storage.deleteProfile(restored.profileId)
 })
 
 await ok('environment categories round-tripped', () => {

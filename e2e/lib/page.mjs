@@ -30,6 +30,7 @@ export const PK_KEYS = [
   'ttrpg_characters',
   'ttrpg_environment',
   'ttrpg_groups',
+  'ttrpg_deleted_builtin_groups',
   'ttrpg_data_version',
   'ttrpg_characters_icon',
   'ttrpg_environment_icon',
@@ -317,6 +318,6 @@ export const KNOWN_KEYS = [
   'spellcaster_reorder_animation',
   'backgroundSettings', 'boxSize', 'ttrpg_characters', 'ttrpg_characters_icon',
   'ttrpg_data_version', 'ttrpg_environment', 'ttrpg_environment_icon',
-  'ttrpg_groups', 'ttrpg_themes', 'localStorageMigrationCompleted',
+  'ttrpg_groups', 'ttrpg_deleted_builtin_groups', 'ttrpg_themes', 'localStorageMigrationCompleted',
   'spellcaster_profiles', 'spellcaster_import_backups', 'spellcaster_import_notice'
 ];

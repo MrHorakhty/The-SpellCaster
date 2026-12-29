@@ -1,6 +1,6 @@
 # Project State
 
-🔓 UNCLAIMED — last holder: Codex (2026-12-28 22:45)
+🔓 UNCLAIMED — last holder: Codex (2026-12-29 21:51)
 
 Current handover for **The SpellCaster**. Read this with [AGENTS.md](AGENTS.md), which owns the
 standing rules and definition of done. Its session finishing workflow runs once the subject is complete
@@ -27,6 +27,35 @@ Focused retention check10/10 pass exit0. Real backup224357 verified4200/4200,405
 code unchanged, no app suites or UI hand-test needed for this tooling-only change.
 Pre-change backup224117 verified4197/4197,405.1MB,exit0.
 
+## Built-in group deletion and Help
+
+Characters and Environment are built-in groups. Edit Mode can delete either
+group and its contents after confirmation. The deletion is saved per profile
+and carried in full-profile exports. Restore Defaults brings back both groups
+and their starter content. See src/App.jsx:4080 and e2e/specs/reset.mjs:438.
+The opening Help topic uses real group, character and category examples and a
+hypothetical Sound Bundle. It describes the Split View panels and linked or
+separate bundle sounds. See src/HelpGuide.jsx:7 and src/App.jsx:5372.
+
+Full web 486/0/0 (exit 0), Windows 492/0/3 (exit 1), and Android 483/0/3
+(exit 1). O15–O18 passed on all platforms. Windows cold restore matched six
+storage keys and all 14 restored uploads matched their original hashes.
+Android cold restore matched 18 keys. Native warnings were expected.
+All 17 Node checks passed. Retention 10/10, preflight 16/16, Android restore
+23/23, and coverage 49 suites / 630 IDs passed (exit 0). Lint 0 errors and
+4 existing warnings. The user chose focused testing for Help revisions.
+The final wording passed 14/0/0 across desktop and narrow layouts (exit 0).
+Verification evidence is under logs/keep/builtin-groups-20261229/.
+
+The user verified deletion and the Character example in Windows review builds.
+O17 covered deletion persistence after reload on all three platforms.
+The standalone review executable src-tauri/target/release/app.exe was built at
+21:49:55 (exit 0). No test listeners or emulator remain. Verified source
+backup 20261229-215059 verified 4340/4340 files (406.7 MB). It and
+20261229-214811 are the two retained source backups. Retention archived
+five differing contents before removing one older backup. The recovery
+ZIP passed its integrity check.
+
 ## Bundles and illustrated help — accepted
 
 User hand-tested latest standalone Windows build and confirmed it works as intended.
@@ -35,7 +64,7 @@ relink confirmation, per-member editing/volume and scoped Stop. Bundle panel has
 inline image preparation, tint/brightness/glow and saved/live64px icon preview.
 Add-sounds uses the macro searchable/grouped picker with multi-selection and a
 whole-panel collapse preserving selection. Macros retain single selection.
-Top-right Help opens nine offline illustrated topics; matching hover highlight.
+Top-right Help opens ten offline topics with matching hover highlight. The opening topic defines groups, characters, categories and playable Sound Bundles (src/HelpGuide.jsx:4). HG1–HG7 exercise the modal and topic navigation (e2e/specs/helpGuide.mjs:5).
 Profile bundles use format5 and preserve nested uploads/link identities.
 
 Loop recovery handles a deferred pause after an owned rewind, disarms on actual

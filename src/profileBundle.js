@@ -51,6 +51,8 @@ import { mergeProfileRecords, summarizeMerge } from './profileMerge.js'
 import { isSoundBundle } from './soundBundles.js'
 
 import {
+    DELETED_BUILTIN_GROUPS_KEY,
+    normalizeDeletedBuiltinGroups,
     profileKeys,
     readProfileValue,
     writeProfileValues,
@@ -545,6 +547,7 @@ export function buildBundleData({ data, settings, remap }) {
             // settings block did not carry them. Added here so a round trip
             // cannot silently drop a custom Characters/Environment icon.
             sectionIcons: (settings && settings.sectionIcons) || {},
+            deletedBuiltinGroups: normalizeDeletedBuiltinGroups(settings?.deletedBuiltinGroups),
         },
     }
 }
@@ -976,6 +979,8 @@ function commitKeys(profileId, { data, settings, normalize, dataVersion, preserv
     const sectionIcons = (settings && settings.sectionIcons) || {}
     values.ttrpg_characters_icon = sectionIcons.characters || ''
     values.ttrpg_environment_icon = sectionIcons.environment || ''
+    const deletedBuiltinGroups = normalizeDeletedBuiltinGroups(settings?.deletedBuiltinGroups)
+    if (deletedBuiltinGroups.length) values[DELETED_BUILTIN_GROUPS_KEY] = JSON.stringify(deletedBuiltinGroups)
 
     // Stamp the version LAST. `readProfileData` treats a MISSING version stamp as
     // a key written before versioning and snapshots it to `<key>_old`, so
@@ -1184,7 +1189,7 @@ export async function importBundle(bytes, {
  * React state - exporting what is ON SCREEN, not a re-read of storage that
  * might lag a keystroke behind it.
  */
-export function collectProfileForExport({ characters, environmentSounds, groups, hotkeys, boxSize, backgroundSettings, charSectionIcon, envSectionIcon, parse }) {
+export function collectProfileForExport({ characters, environmentSounds, groups, hotkeys, boxSize, backgroundSettings, charSectionIcon, envSectionIcon, deletedBuiltinGroups, parse }) {
     const readJson = (key, fallback) => {
         const raw = parse(key)
         if (raw == null) return fallback
@@ -1208,6 +1213,7 @@ export function collectProfileForExport({ characters, environmentSounds, groups,
             boxSize: boxSize != null ? boxSize : 1,
             background: backgroundSettings || {},
             sectionIcons: { characters: charSectionIcon || '', environment: envSectionIcon || '' },
+            deletedBuiltinGroups: normalizeDeletedBuiltinGroups(deletedBuiltinGroups),
         },
     }
 }

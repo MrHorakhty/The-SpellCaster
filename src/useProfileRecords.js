@@ -10,5 +10,5 @@ export function useProfileRecords(initialize) {
         setRecords(previous => reconcileRecords(previous,
             typeof next === 'function' ? next(liveRecords(previous)) : next, { now }))
     }
-    return [visible, setVisible, records]
+    return [visible, setVisible, records, setRecords]
 }

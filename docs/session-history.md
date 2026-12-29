@@ -11657,3 +11657,24 @@ Completion:211dce7 pushed and remote-verified on mobile-support. Audited88184 ol
 Source retention task: user requested two-backup cap include source folders and automatic enforcement at every verified backup, overriding old wait-for-push policy. Added backup-retention.ps1 and 10-case fault test; normal/repaired backup success invokes retention. Keeps latest2 by name, preserves differing older content in one verified cumulative recovery ZIP, verifies keeper hashes, guards paths. Global/project instructions updated; global rule counter2, no automatic general-rules ZIP due. Tests10/10 exit0. No app changes or UI hand-test required. Pre-edit backup224117 verified4197/4197,405.1MB,exit0.
 First actual updated backup224357 verified4200/4200,405.1MB,exit0. Automatic retention kept2 and removed1 older source backup, preserving3 differing older contents in verified cumulative source-backup-retention.zip. Focused fault checks10/10 pass again. Second actual run follows.
 Retention complete: second real backup224449 verified4205/4205,405.1MB,exit0; removed1 automatically, preserved5 differing contents in cumulative archive. Exactly two source backups remain224449/224357. Focused tooling10/10 pass exit0. No app suites/build/hand-test needed: app untouched. Global/project instructions updated; global rule counter2. New automatic cap deliberately independent of push. Final metadata postdates keeper; claim released 2026-12-28 22:45.
+
+## 2026-12-29 — built-in group deletion and Help examples
+
+The user clarified that Characters and Environment are built-in groups and
+requested that they be deletable. Edit Mode now confirms whole-group deletion.
+The board transaction persists the deletion alongside the group contents.
+Standalone exports preserve it and Restore Defaults brings back starter content.
+O15–O18 cover cancellation, deletion, reload and restoration. The user
+hand-tested deletion and confirmed the Character example in review builds.
+Automated checks verified persistence after reload.
+
+Full web 486 PASS, 0 FAIL, 0 WARN (exit 0). Windows 492 PASS, 0 FAIL, 3 WARN
+(exit 1). Android 483 PASS, 0 FAIL, 3 WARN (exit 1). The expected native
+upload warnings remain. Windows Explorer launch and cold verification matched
+six keys and 14 upload hashes. Android cold verification matched 18 keys.
+All 17 Node checks, lint, build, coverage and tooling checks passed. The user
+chose focused testing for the Help revisions. The final category, Split View
+and bundle wording passed 14/0/0 in desktop and narrow layouts (exit 0).
+The latest standalone review executable built at 21:49:55 (exit 0).
+Evidence is in logs/keep/builtin-groups-20261229/verification.md.
+Source backups and the cumulative recovery archive were verified.

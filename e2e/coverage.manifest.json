@@ -45,6 +45,14 @@
   ],
   "features": [
     {
+      "name": "Deleting and restoring built-in groups",
+      "spec": null,
+      "status": "shipped",
+      "coveredBy": [
+        "specs/reset.mjs::O"
+      ]
+    },
+    {
       "name": "Playable sound bundles with reversible links",
       "spec": "docs/sound-bundles-and-help.md",
       "status": "shipped",
@@ -501,7 +509,7 @@
       "title": "Offline illustrated help",
       "file": "specs/helpGuide.mjs",
       "export": "helpGuide",
-      "covers": "header opener, instructions and images, nine topic navigation, responsive fit, close and Escape focus restoration",
+      "covers": "header opener, group/character/category/bundle definitions with real board examples, desktop and mobile topic navigation, responsive fit, close and Escape focus restoration",
       "platforms": [
         "web",
         "win",
@@ -1513,7 +1521,7 @@
       "title": "Reset to starter sounds",
       "file": "specs/reset.mjs",
       "export": "resetDefaults",
-      "covers": "the settings-modal Restore Defaults merge: shipped entries first and restored, user sounds kept, user entries and groups untouched, idempotent, and the merge landing in the ACTIVE profile only (O11-O13)",
+      "covers": "the profile-scoped Restore Defaults merge, built-in group deletion confirmation, reload persistence, and recovery without changing custom groups",
       "platforms": [
         "web",
         "win",
@@ -1527,6 +1535,10 @@
         "O12",
         "O13",
         "O14",
+        "O15",
+        "O16",
+        "O17",
+        "O18",
         "O2",
         "O3",
         "O4",

@@ -15,7 +15,7 @@ import SoundBundleEditor from './SoundBundleEditor.jsx'
 import HelpGuide from './HelpGuide.jsx'
 import { bundlePlayback, isSoundBundle, soundIndex, liveBundleMembers } from './soundBundles.js'
 import { applyTransfer, sameTransferRef, transferContainers, transferSections, transferSource } from './transfers.js'
-import { normalizeRecords } from './profileRecords.js'
+import { normalizeRecords, reconcileRecords } from './profileRecords.js'
 import { useProfileRecords } from './useProfileRecords.js'
 import { HOTKEYS_KEY, inspectHotkeys, hotkeyTargets, resolveHotkey, refreshHotkeys, hotkeyEventAllowed, hotkeyModifiers, hotkeySignature } from './hotkeys.js'
 /* global __APP_VERSION__ */
@@ -36,6 +36,8 @@ import { convertFileSrc } from '@tauri-apps/api/core'
 import { platform } from '@tauri-apps/plugin-os'
 import data from './data.json'
 import {
+    DELETED_BUILTIN_GROUPS_KEY,
+    normalizeDeletedBuiltinGroups,
     ensureProfileStore,
     readProfileIndex,
     createProfile,
@@ -950,17 +952,24 @@ function AppBoard() {
         }
     }
 
-    const [characters, setCharacters, characterRecords] = useProfileRecords(() => {
+    const [characters, setCharacters, characterRecords, setCharacterRecords] = useProfileRecords(() => {
         return readStoredData(ensureProfileStore(DATA_VERSION), 'ttrpg_characters', data.characters)
     })
 
-    const [environmentSounds, setEnvironmentSounds, environmentRecords] = useProfileRecords(() => {
+    const [environmentSounds, setEnvironmentSounds, environmentRecords, setEnvironmentRecords] = useProfileRecords(() => {
         return readStoredData(ensureProfileStore(DATA_VERSION), 'ttrpg_environment', data.environmentSounds)
     })
 
     const [groups, setGroups, groupRecords] = useProfileRecords(() => {
         return readStoredData(ensureProfileStore(DATA_VERSION), 'ttrpg_groups', data.groups)
     })
+    const [deletedBuiltinGroups, setDeletedBuiltinGroups] = useState(() =>
+        normalizeDeletedBuiltinGroups(safeParse(readProfileValue(activeProfileId, DELETED_BUILTIN_GROUPS_KEY), [])))
+    const charactersGroupVisible = characters.length > 0 || !deletedBuiltinGroups.includes('characters')
+    const environmentGroupVisible = environmentSounds.length > 0 || !deletedBuiltinGroups.includes('environment')
+    const activeGroupDeletions = deletedBuiltinGroups.filter(group => group === 'characters' ? !charactersGroupVisible : !environmentGroupVisible)
+    const builtinGroupName = type => type === 'characters' ? 'Characters' : 'Environment'
+    const defaultTab = charactersGroupVisible ? 'characters' : environmentGroupVisible ? 'environment' : 'groups'
 
     // -----------------------------------------------------------------------
     // The one-shot import notice.
@@ -1027,6 +1036,7 @@ function AppBoard() {
                 ttrpg_characters: JSON.stringify(characterRecords),
                 ttrpg_environment: JSON.stringify(environmentRecords),
                 ttrpg_groups: JSON.stringify(groupRecords),
+                [DELETED_BUILTIN_GROUPS_KEY]: activeGroupDeletions.length ? JSON.stringify(activeGroupDeletions) : null,
             })
         } catch (err) {
             console.error('Failed to flush the current profile:', err)
@@ -1216,7 +1226,7 @@ function AppBoard() {
             const { data: boardData, settings } = collectProfileForExport({
                 characters: characterRecords, environmentSounds: environmentRecords, groups: groupRecords,
                 hotkeys: hotkeyState.error ? undefined : refreshHotkeys(hotkeyState.payload, hotkeyTargetList),
-                boxSize, backgroundSettings, charSectionIcon, envSectionIcon,
+                boxSize, backgroundSettings, charSectionIcon, envSectionIcon, deletedBuiltinGroups: activeGroupDeletions,
                 parse: key => readProfileValue(activeProfileId, key),
             })
 
@@ -1405,7 +1415,7 @@ function AppBoard() {
         }
     }, [isPanelOpen])
 
-    const [tabType, setTabType] = useState('characters')
+    const [tabType, setTabType] = useState(defaultTab)
     const [activeTab, setActiveTab] = useState('')
     const [editMode, setEditMode] = useState(false)
     const [draggedSoundId, setDraggedSoundId] = useState(null)
@@ -2883,6 +2893,7 @@ function AppBoard() {
     // 'groupTop' ref, which covers every category and character inside it.
     const isExcludedContainer = (container, excludeRef) => {
         if (!excludeRef) return false
+        if (excludeRef.builtinSection) return container.containerType === excludeRef.builtinSection && !container.groupId
         if (sameContainer(container, excludeRef)) return true
         return excludeRef.containerType === 'groupTop' && container.groupId === excludeRef.containerId
     }
@@ -3126,6 +3137,8 @@ function AppBoard() {
             deleteCategory(itemToDelete)
         } else if (deleteType === 'group') {
             deleteGroup(itemToDelete)
+        } else if (deleteType === 'builtinGroup') {
+            if (!deleteBuiltinGroup(itemToDelete)) return
         } else if (deleteType === 'groupCategory') {
             deleteGroupCategory(itemToDelete, pendingDeleteGroupId)
         } else if (deleteType === 'groupCharacter') {
@@ -3584,6 +3597,7 @@ function AppBoard() {
         const mergedEnvironment = mergeShippedDefaults(environmentSounds, data.environmentSounds, 'category')
         setCharacters(mergedCharacters)
         setEnvironmentSounds(mergedEnvironment)
+        setDeletedBuiltinGroups([])
         // The lazy selection effect only fills an EMPTY active id, so a selection
         // that no longer exists would leave the grid blank - repair it here.
         setActiveCharacterId(prev => (mergedCharacters.some(c => c.id === prev) ? prev : mergedCharacters[0]?.id || ''))
@@ -4055,6 +4069,43 @@ function AppBoard() {
         setItemToDelete(groupId)
         setDeleteType('group')
         setShowDeleteConfirm(true)
+    }
+
+    const requestDeleteBuiltinGroup = (type) => {
+        setItemToDelete(type)
+        setDeleteType('builtinGroup')
+        setShowDeleteConfirm(true)
+    }
+
+    const deleteBuiltinGroup = (type) => {
+        const isCharacters = type === 'characters'
+        const contents = isCharacters ? characters : environmentSounds
+        const nextRecords = reconcileRecords(isCharacters ? characterRecords : environmentRecords, [])
+        const deletions = normalizeDeletedBuiltinGroups([...activeGroupDeletions, type])
+        try {
+            writeProfileValues(activeProfileId, {
+                [isCharacters ? 'ttrpg_characters' : 'ttrpg_environment']: JSON.stringify(nextRecords),
+                [DELETED_BUILTIN_GROUPS_KEY]: JSON.stringify(deletions),
+            })
+        } catch (error) {
+            reportSaveFailure('group deletion', error)
+            return false
+        }
+
+        if (tabType === type) {
+            const otherVisible = isCharacters ? environmentGroupVisible : charactersGroupVisible
+            switchTab(otherVisible ? (isCharacters ? 'environment' : 'characters') : 'groups')
+        }
+        if (isCharacters) {
+            setCharacterRecords(nextRecords)
+            setActiveCharacterId('')
+        } else {
+            setEnvironmentRecords(nextRecords)
+            setActiveEnvironmentId('')
+        }
+        setDeletedBuiltinGroups(deletions)
+        removeContainerFiles(contents.flatMap(item => item.sounds || []), { builtinSection: isCharacters ? 'character' : 'environment' })
+        return true
     }
 
     const deleteGroup = (groupId) => {
@@ -4724,14 +4775,18 @@ function AppBoard() {
     })
 
     useEffect(() => {
-        if (tabType === 'characters' && characters.length > 0 && !activeTab) {
+        if ((tabType === 'characters' && !charactersGroupVisible) || (tabType === 'environment' && !environmentGroupVisible) ||
+            (tabType === 'groups' && !groups.length && defaultTab !== 'groups')) {
+            setTabType(defaultTab)
+            setActiveTab('')
+        } else if (tabType === 'characters' && characters.length > 0 && !activeTab) {
             setActiveTab(characters[0].id)
         } else if (tabType === 'environment' && environmentSounds.length > 0 && !activeTab) {
             setActiveTab(environmentSounds[0].category)
         } else if (tabType === 'groups' && groups.length > 0 && !activeTab) {
             setActiveTab(groups[0].id)
         }
-    }, [tabType, characters, environmentSounds, groups, activeTab])
+    }, [tabType, characters, environmentSounds, groups, activeTab, charactersGroupVisible, environmentGroupVisible, defaultTab])
 
     // Keep the selected group-category valid for the currently-open group:
     // default to the first category whenever the stored selection is missing.
@@ -4828,7 +4883,9 @@ function AppBoard() {
                 ttrpg_characters: JSON.stringify(characterRecords),
                 ttrpg_environment: JSON.stringify(environmentRecords),
                 ttrpg_groups: JSON.stringify(groupRecords),
+                [DELETED_BUILTIN_GROUPS_KEY]: activeGroupDeletions.length ? JSON.stringify(activeGroupDeletions) : null,
             })
+            if (deletedBuiltinGroups.length !== activeGroupDeletions.length) setDeletedBuiltinGroups(activeGroupDeletions)
             setSaveError(null)
         } catch (err) {
             reportSaveFailure('your board', err)
@@ -5291,6 +5348,44 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
         )
     }
 
+    const renderBuiltinGroupTab = (type, { selected, onSelect, split = false }) => {
+        const isCharacters = type === 'characters'
+        if (!(isCharacters ? charactersGroupVisible : environmentGroupVisible)) return null
+        const name = builtinGroupName(type)
+        const label = split ? (isCharacters ? 'Default Characters' : 'Default Environments') : name
+        return <div key={type} className="flex shrink-0 items-center gap-1">
+            <button type="button" data-tab={split ? undefined : type} data-builtin-group={type} onClick={onSelect}
+                className={`shrink-0 rounded-lg px-3 py-2 text-sm font-medium ${isMobile ? 'min-h-11' : ''} ${selected ? 'bg-lime-600 text-white' : 'bg-dark-700 text-slate-300 hover:bg-dark-600'}`}>
+                <span className="flex items-center gap-1.5">
+                    {renderIcon(isCharacters ? charSectionIcon : envSectionIcon, { size: 14, fallback: isCharacters ? <User size={14} /> : <Music size={14} /> })}
+                    <span className={isMobile ? 'max-w-[120px] truncate' : 'truncate'}>{label}</span>
+                </span>
+            </button>
+            {editMode && <button type="button" data-delete-builtin-group={type} title={`Delete Group: ${name}`} aria-label={`Delete group ${name}`}
+                onClick={() => requestDeleteBuiltinGroup(type)}
+                className="flex min-h-8 min-w-8 items-center justify-center rounded-lg bg-dark-700 text-red-400 hover:bg-red-700 hover:text-white">
+                <Trash2 size={14} />
+            </button>}
+        </div>
+    }
+
+    const helpExamples = () => {
+        const containers = allSoundContainers()
+        const character = containers.find(row => ['character', 'groupCharacter'].includes(row.containerType))
+        const category = containers.find(row => row.containerType === 'environment' && row.label === 'Environmental Effects')
+            || containers.find(row => ['environment', 'group'].includes(row.containerType))
+        const groupNames = [charactersGroupVisible && 'Characters', environmentGroupVisible && 'Environment'].filter(Boolean)
+        const exampleSounds = category?.sounds.filter(sound => !isSoundBundle(sound)).slice(0, 2).map(sound => sound.name)
+        return {
+            Group: groupNames.length ? groupNames.join(' and ') : groups[0]?.name,
+            Character: character && `${character.label} in ${character.groupName || 'Characters'}`,
+            Category: category && `${category.label} in ${category.groupName || 'Environment'}`,
+            'Sound Bundle': exampleSounds?.length === 2
+                ? `Example only · A bundle in ${category.label} could play ${exampleSounds.join(' and ')} together.`
+                : 'Example only · A Storm bundle could play rain and thunder together.',
+        }
+    }
+
     // Render complete section panel (Sidebar + Grid)
     const renderPanelSection = (type) => {
         const isCharSection = type === 'characters'
@@ -5301,8 +5396,8 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
             else setSplitEnvSelection(sel)
         }
 
-        const source = isCharSection ? splitCharSource : splitEnvSource
-        const sourceGroup = source === 'top' ? null : groups.find(g => g.id === source)
+        const chosenSource = isCharSection ? splitCharSource : splitEnvSource
+        const builtinVisible = isCharSection ? charactersGroupVisible : environmentGroupVisible
 
         // Switch which source this panel shows ('top' or a group id). Clears the
         // member selection so the grid resets to its placeholder until a member
@@ -5323,6 +5418,8 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                 ? g.mode === 'characters'
                 : (g.mode || 'environment') !== 'characters')
             .map(g => ({ group: g, items: isCharSection ? (g.characters || []) : (g.categories || []) }))
+        const source = chosenSource === 'top' && !builtinVisible ? (groupSections[0]?.group.id ?? null) : chosenSource
+        const sourceGroup = groups.find(g => g.id === source)
 
         // Resolve the container the grid should show + how sound ops route.
         const resolveActive = () => {
@@ -5472,19 +5569,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                         ref={isCharSection ? splitCharTabBarRef : splitEnvTabBarRef}
                         className={`flex space-x-2 mb-4 overflow-x-auto flex-nowrap ${(isCharSection ? splitCharTabBarScrollable : splitEnvTabBarScrollable) ? '' : 'no-scrollbar'}`}
                     >
-                        <button
-                            onClick={() => selectPanelSource('top')}
-                            className={`shrink-0 px-3 py-2 rounded-lg text-sm font-medium ${source === 'top' ? 'bg-lime-600 text-white' : 'bg-dark-700 text-slate-300 hover:bg-dark-600'
-                                }`}
-                        >
-                            <span className="flex items-center gap-1.5">
-                                {renderIcon(isCharSection ? charSectionIcon : envSectionIcon, {
-                                    size: 14,
-                                    fallback: isCharSection ? <User size={14} /> : <Music size={14} />
-                                })}
-                                <span className="truncate">{isCharSection ? 'Default Characters' : 'Default Environments'}</span>
-                            </span>
-                        </button>
+                        {renderBuiltinGroupTab(type, { selected: source === 'top', onSelect: () => selectPanelSource('top'), split: true })}
                         {groupSections.map(section => (
                             <button
                                 key={section.group.id}
@@ -5504,13 +5589,13 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                     </div>
 
                     {/* Panel-Specific Edit Actions */}
-                    {editMode && (
+                    {editMode && source && (
                         <div className="flex flex-col gap-2 mb-4 pb-4 border-b border-dark-700">
                             {!activeItem && <p className="text-xs text-slate-400">{isCharSection ? 'Add a character first to add sounds.' : 'Add a category first to add sounds.'}</p>}
                             {isCharSection ? (
                                 <>
                                     <button
-                                        onClick={openAddCharacterModal}
+                                        onClick={handlePanelAddItem}
                                         className="flex items-center space-x-2 px-3 py-2 bg-dark-700 hover:bg-dark-600 rounded-lg transition-colors text-sm text-slate-200"
                                     >
                                         <User size={16} />
@@ -5552,7 +5637,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                     <div className="space-y-2 flex-1 min-h-0 overflow-y-auto">
                         {!hasAnyItems && (
                             <p className="text-center text-xs text-slate-500 px-2 py-4">
-                                {isCharSection ? 'No characters yet. Toggle Edit Mode to add one.' : 'No categories yet. Toggle Edit Mode to add one.'}
+                                {source ? (isCharSection ? 'No characters yet. Toggle Edit Mode to add one.' : 'No categories yet. Toggle Edit Mode to add one.') : 'No groups of this type.'}
                             </p>
                         )}
                         {source === 'top' ? (
@@ -6148,7 +6233,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                         <span>Add Character</span>
                                     </button>
                                 )}
-                                {(tabType === 'environment' || (tabType === 'groups' && activeGroup?.mode !== 'characters')) && (
+                                {(tabType === 'environment' || (tabType === 'groups' && activeGroup && activeGroup.mode !== 'characters')) && (
                                     <button
                                         onClick={openAddCategoryModal}
                                         className="flex items-center space-x-2 px-3 py-1 bg-dark-700 hover:bg-dark-600 rounded-lg transition-colors"
@@ -6309,28 +6394,8 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
 
                                             <div className="p-3">
                                                 <div className="flex gap-2 mb-3 overflow-x-auto no-scrollbar flex-nowrap">
-                                                    <button
-                                                        data-tab="characters"
-                            onClick={() => switchTab('characters')}
-                                                        className={`shrink-0 px-3 py-2.5 rounded-lg text-sm font-medium min-h-[44px] ${tabType === 'characters' ? 'bg-lime-600 text-white' : 'bg-dark-700 text-slate-300 hover:bg-dark-600'
-                                                            }`}
-                                                    >
-                                                        <span className="flex items-center gap-1.5">
-                                                            {renderIcon(charSectionIcon, { size: 14, fallback: <User size={14} /> })}
-                                                            <span className="truncate max-w-[120px] pr-1">Characters</span>
-                                                        </span>
-                                                    </button>
-                                                    <button
-                                                        data-tab="environment"
-                            onClick={() => switchTab('environment')}
-                                                        className={`shrink-0 px-3 py-2.5 rounded-lg text-sm font-medium min-h-[44px] ${tabType === 'environment' ? 'bg-lime-600 text-white' : 'bg-dark-700 text-slate-300 hover:bg-dark-600'
-                                                            }`}
-                                                    >
-                                                        <span className="flex items-center gap-1.5">
-                                                            {renderIcon(envSectionIcon, { size: 14, fallback: <Music size={14} /> })}
-                                                            <span className="truncate max-w-[120px] pr-1">Environment</span>
-                                                        </span>
-                                                    </button>
+                                                    {renderBuiltinGroupTab('characters', { selected: tabType === 'characters', onSelect: () => switchTab('characters') })}
+                                                    {renderBuiltinGroupTab('environment', { selected: tabType === 'environment', onSelect: () => switchTab('environment') })}
                                                     {groups.map(group => (
                                                             <div key={group.id} className="relative shrink-0">
                                                                 <button
@@ -6360,21 +6425,21 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                         ))}
                                                 </div>
 
-                                                {editMode && (
+                                                {editMode && (tabType !== 'groups' || activeGroup) && (
                                                     <div className="space-y-2 mb-3">
                                                         {!canAddSound && <p className="px-4 text-xs text-slate-400">{soundDestinationHint}</p>}
-                                                        <CollectionIconEditor
+                                                        {charactersGroupVisible && <CollectionIconEditor
                                                             label="Characters icon"
                                                             value={charSectionIcon}
                                                             fallback={<User size={14} />}
                                                             onChange={updateCharSectionIcon}
-                                                        />
-                                                        <CollectionIconEditor
+                                                        />}
+                                                        {environmentGroupVisible && <CollectionIconEditor
                                                             label="Environment icon"
                                                             value={envSectionIcon}
                                                             fallback={<Music size={14} />}
                                                             onChange={updateEnvSectionIcon}
-                                                        />
+                                                        />}
                                                     </div>
                                                 )}
 
@@ -6396,7 +6461,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                         </button>
                                                     </div>
                                                 )}
-                                                {editMode && (
+                                                {editMode && (tabType !== 'groups' || activeGroup) && (
                                                     <div className="space-y-2 mb-3">
                                                         {!canAddSound && <p className="px-4 text-xs text-slate-400">{soundDestinationHint}</p>}
                                                         {tabType === 'characters' ? (
@@ -6490,7 +6555,8 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                 {tabType === 'groups' && activeGroup?.mode === 'characters' && (activeGroup?.characters || []).length === 0 && (
                                                     <p className="text-center text-xs text-slate-500 px-2 py-4">No characters yet. Open Edit Mode to add one.</p>
                                                 )}
-                                                {tabType === 'groups' && activeGroup?.mode !== 'characters' && (activeGroup?.categories || []).length === 0 && (
+                                                {tabType === 'groups' && !activeGroup && <p className="px-2 py-4 text-center text-xs text-slate-500">No groups yet. Open Edit Mode to add one.</p>}
+                                                {tabType === 'groups' && activeGroup && activeGroup.mode !== 'characters' && (activeGroup.categories || []).length === 0 && (
                                                     <p className="text-center text-xs text-slate-500 px-2 py-4">No categories yet. Open Edit Mode to add one.</p>
                                                 )}
                                                 {tabType === 'characters' && characters.map(char => (
@@ -6608,28 +6674,8 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                             </div>
 
                             <div ref={desktopTabBarRef} className={`flex space-x-2 mb-4 overflow-x-auto flex-nowrap ${desktopTabBarScrollable ? '' : 'no-scrollbar'}`}>
-                                <button
-                                    data-tab="characters"
-                            onClick={() => switchTab('characters')}
-                                    className={`shrink-0 px-3 py-2 rounded-lg text-sm font-medium ${tabType === 'characters' ? 'bg-lime-600 text-white' : 'bg-dark-700 text-slate-300 hover:bg-dark-600'
-                                        }`}
-                                >
-                                    <span className="flex items-center gap-1.5">
-                                        {renderIcon(charSectionIcon, { size: 14, fallback: <User size={14} /> })}
-                                        <span className="truncate">Characters</span>
-                                    </span>
-                                </button>
-                                <button
-                                    data-tab="environment"
-                            onClick={() => switchTab('environment')}
-                                    className={`shrink-0 px-3 py-2 rounded-lg text-sm font-medium ${tabType === 'environment' ? 'bg-lime-600 text-white' : 'bg-dark-700 text-slate-300 hover:bg-dark-600'
-                                        }`}
-                                >
-                                    <span className="flex items-center gap-1.5">
-                                        {renderIcon(envSectionIcon, { size: 14, fallback: <Music size={14} /> })}
-                                        <span className="truncate">Environment</span>
-                                    </span>
-                                </button>
+                                {renderBuiltinGroupTab('characters', { selected: tabType === 'characters', onSelect: () => switchTab('characters') })}
+                                {renderBuiltinGroupTab('environment', { selected: tabType === 'environment', onSelect: () => switchTab('environment') })}
                                 {groups.map(group => (
                                     <div key={group.id} className="relative shrink-0">
                                         <button
@@ -6661,18 +6707,18 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
 
                             {editMode && (
                                 <div className="space-y-2 mb-3">
-                                    <CollectionIconEditor
+                                    {charactersGroupVisible && <CollectionIconEditor
                                         label="Characters icon"
                                         value={charSectionIcon}
                                         fallback={<User size={14} />}
                                         onChange={updateCharSectionIcon}
-                                    />
-                                    <CollectionIconEditor
+                                    />}
+                                    {environmentGroupVisible && <CollectionIconEditor
                                         label="Environment icon"
                                         value={envSectionIcon}
                                         fallback={<Music size={14} />}
                                         onChange={updateEnvSectionIcon}
-                                    />
+                                    />}
                                 </div>
                             )}
 
@@ -6705,7 +6751,8 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                 {tabType === 'groups' && activeGroup?.mode === 'characters' && (activeGroup?.characters || []).length === 0 && (
                                     <p className="text-center text-xs text-slate-500 px-2 py-4">No characters yet. Toggle Edit Mode to add one.</p>
                                 )}
-                                {tabType === 'groups' && activeGroup?.mode !== 'characters' && (activeGroup?.categories || []).length === 0 && (
+                                {tabType === 'groups' && !activeGroup && <p className="px-2 py-4 text-center text-xs text-slate-500">No groups yet. Toggle Edit Mode to add one.</p>}
+                                {tabType === 'groups' && activeGroup && activeGroup.mode !== 'characters' && (activeGroup.categories || []).length === 0 && (
                                     <p className="text-center text-xs text-slate-500 px-2 py-4">No categories yet. Toggle Edit Mode to add one.</p>
                                 )}
                                 {tabType === 'characters' && characters.map(char => (
@@ -6883,7 +6930,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                 )}
             </div>
 
-            {showHelpGuide && <HelpGuide onClose={() => { setShowHelpGuide(false); window.requestAnimationFrame(() => document.querySelector('button[title="Help"]')?.focus()) }} />}
+            {showHelpGuide && <HelpGuide examples={helpExamples()} onClose={() => { setShowHelpGuide(false); window.requestAnimationFrame(() => document.querySelector('button[title="Help"]')?.focus()) }} />}
             {bundleEditor && <SoundBundleEditor bundle={bundleEditor} containers={allSoundContainers()} suspended={showSoundModal}
                 targets={soundTargets} renderSoundIcon={renderSettingsSoundIcon} renderGroupIcon={icon => renderIcon(icon, { fallback: <Folder size={16} /> })} onClose={() => { setBundleEditor(null); setBundleChildEditor(null) }}
                 onEditSound={async (sound, save, linked) => { setBundleChildEditor({ save, linked }); await openEditSoundModal(sound) }}
@@ -7626,13 +7673,15 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
             })()}
             {/* Delete Confirmation Modal */}
             {showDeleteConfirm && (
-                <div className="fixed inset-0 bg-black/70 flex items-end sm:items-center justify-center z-50 p-0 sm:p-4" style={{ paddingBottom: isMobile ? 'env(safe-area-inset-bottom)' : undefined }}>
+                <div data-delete-confirm className="fixed inset-0 bg-black/70 flex items-end sm:items-center justify-center z-50 p-0 sm:p-4" style={{ paddingBottom: isMobile ? 'env(safe-area-inset-bottom)' : undefined }}>
                     <div className="bg-dark-800 rounded-t-xl sm:rounded-xl w-full sm:max-w-md">
                         <div className="p-6">
                             <h2 className="text-xl font-bold mb-4">Confirm Delete</h2>
                             <p className="text-slate-300 mb-6">
                                 Are you sure you want to delete <span className="text-white font-semibold">
-                                    {(deleteType === 'character'
+                                    {(deleteType === 'builtinGroup'
+                                        ? builtinGroupName(itemToDelete)
+                                        : deleteType === 'character'
                                         ? (characters.find(c => c.id === itemToDelete)?.name || itemToDelete)
                                         : deleteType === 'category'
                                             ? (environmentSounds.find(e => e.category === itemToDelete)?.category || itemToDelete)
@@ -7643,8 +7692,9 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                     : deleteType === 'groupCharacter'
                                                         ? ((pendingDeleteGroupId ? groups.find(g => g.id === pendingDeleteGroupId) : activeGroup)?.characters?.find(c => c.id === itemToDelete)?.name || itemToDelete)
                                                         : ([...characters.flatMap(c => c.sounds || []), ...environmentSounds.flatMap(e => e.sounds || []), ...groups.flatMap(g => [...(g.sounds || []), ...(g.categories || []).flatMap(cat => cat.sounds || []), ...(g.characters || []).flatMap(ch => ch.sounds || [])])].find(s => s.id === itemToDelete)?.name || itemToDelete))}
-                                </span>? This action cannot be undone.
+                                </span>{deleteType === 'builtinGroup' ? ' and all its contents?' : '?'} This action cannot be undone.
                             </p>
+                            {deleteType === 'builtinGroup' && saveError && <p role="alert" className="mb-4 text-sm text-red-400">{saveError}</p>}
                             <div className="flex justify-end space-x-3">
                                 <button
                                     onClick={() => setShowDeleteConfirm(false)}
@@ -7993,8 +8043,8 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                 {/* Restore Defaults */}
                                 <div className="pt-4 border-t border-dark-700">
                                     <p className="text-xs text-slate-400 mb-3">
-                                        Bring the characters and environment sounds back to how they shipped.
-                                        Sounds you added are kept, and your own characters, categories and groups are never touched.
+                                        Bring back the built-in Characters and Environment groups and their starter sounds.
+                                        Custom content currently on the board is kept.
                                     </p>
                                     <button
                                         onClick={() => setShowRestoreConfirm(true)}

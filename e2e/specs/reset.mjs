@@ -415,5 +415,68 @@ export const resetDefaults = {
         && !(afterCleanup?.names || []).includes('Other Board')
         && (afterCleanup?.otherKeys || []).length === 0),
       `switchBack=${backHome} delete=${deleted} active=${afterCleanup?.active} (expected ${homeId}) names=${JSON.stringify(afterCleanup?.names)} leftoverKeys=${JSON.stringify(afterCleanup?.otherKeys)}`);
+    const clickGroupDelete = async type => {
+      await ctx.openDrawer?.();
+      await evalJs(`document.querySelector('[data-delete-builtin-group="${type}"]')?.click()`);
+      await sleep(180);
+    };
+    const chooseDeleteAction = async label => {
+      await evalJs(`[...document.querySelectorAll('[data-delete-confirm] button')].find(button => button.textContent.trim() === ${JSON.stringify(label)})?.click()`);
+      await sleep(350);
+    };
+    const groupState = `(() => ({
+      board: ${stored},
+      deleted: JSON.parse(localStorage.getItem(window.__pk('ttrpg_deleted_builtin_groups')) || '[]'),
+      tabs: [...document.querySelectorAll('[data-builtin-group]')].map(button => button.dataset.builtinGroup),
+    }))()`;
+    const beforeGroupDelete = await evalJs(groupState);
+    await ctx.driver.enterEditMode();
+    await clickGroupDelete('characters');
+    const copy = await evalJs(`document.querySelector('[data-delete-confirm] p')?.textContent || ''`);
+    await chooseDeleteAction('Cancel');
+    const afterCancel = await evalJs(groupState);
+    log('RESET', 'O15: canceling a built-in group deletion preserves its contents', ok(
+      copy.includes('Characters') && copy.includes('all its contents')
+      && JSON.stringify(afterCancel?.board) === JSON.stringify(beforeGroupDelete?.board)
+      && afterCancel?.tabs.includes('characters')
+    ));
+
+    await clickGroupDelete('characters');
+    await chooseDeleteAction('Delete');
+    const afterCharacters = await evalJs(groupState);
+    log('RESET', 'O16: deleting Characters removes its board entries and keeps Environment', ok(
+      afterCharacters?.deleted.join(',') === 'characters' && afterCharacters.tabs.join(',') === 'environment'
+      && !afterCharacters.board.characters.length && afterCharacters.board.environment.length > 0
+    ), JSON.stringify(afterCharacters?.deleted));
+
+    await clickGroupDelete('environment');
+    await chooseDeleteAction('Delete');
+    await reload();
+    await sleep(800);
+    await ctx.openDrawer?.();
+    const afterReload = await evalJs(groupState);
+    await ctx.closeDrawer();
+    log('RESET', 'O17: both deleted built-in groups stay gone after reload and custom groups survive', ok(
+      afterReload?.deleted.join(',') === 'characters,environment' && !afterReload.tabs.length
+      && !afterReload.board.characters.length && !afterReload.board.environment.length
+      && JSON.stringify(afterReload.board.groups) === JSON.stringify(beforeGroupDelete?.board.groups)
+    ), JSON.stringify(afterReload?.deleted));
+
+    await evalJs(openSettings);
+    await sleep(350);
+    await evalJs(clickRestore);
+    await sleep(300);
+    await evalJs(confirmRestore);
+    await sleep(550);
+    await evalJs(`document.querySelector('[data-settings-close]')?.click()`);
+    await ctx.openDrawer?.();
+    const afterRestore = await evalJs(groupState);
+    await ctx.closeDrawer();
+    log('RESET', 'O18: Restore Defaults brings back both groups and their starter contents', ok(
+      !afterRestore?.deleted.length && afterRestore?.tabs.join(',') === 'characters,environment'
+      && afterRestore.board.characters.some(character => character.id === 'char_1')
+      && afterRestore.board.environment.some(category => category.category === 'Environmental Effects')
+      && JSON.stringify(afterRestore.board.groups) === JSON.stringify(beforeGroupDelete?.board.groups)
+    ));
   }
 };
