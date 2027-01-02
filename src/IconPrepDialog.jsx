@@ -1,7 +1,9 @@
+import { useLanguage } from './language.js'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cropToSquare, decodeIcon, drawIconCrop, prepareIcon } from './iconPrep.js'
 
 export default function IconPrepDialog({ file, soundName = 'Your sound', onCancel, onConfirm }) {
+    const { t } = useLanguage()
     const [mode, setMode] = useState('')
     const [source, setSource] = useState(null)
     const [result, setResult] = useState(null)
@@ -131,7 +133,7 @@ export default function IconPrepDialog({ file, soundName = 'Your sound', onCance
             const blob = mode === 'crop' ? await prepareIcon(file, 'crop', crop) : mode === 'original' ? file : result.blob
             await onConfirm(blob, name)
         } catch (err) {
-            if (alive.current) { setError(err.message || 'Could not store the icon.'); setBusy(false) }
+            if (alive.current) { setError(err.message || t("Could not store the icon.")); setBusy(false) }
         } finally { accepting.current = false }
     }
     const rect = source ? cropToSquare(source.width, source.height, crop) : null
@@ -142,26 +144,26 @@ export default function IconPrepDialog({ file, soundName = 'Your sound', onCance
             <div ref={root} role="dialog" aria-modal="true" aria-labelledby="icon-prep-title" tabIndex={-1}
                 data-icon-prep className="bg-dark-800 text-slate-100 rounded-xl p-5 w-full max-w-lg max-h-[90dvh] overflow-y-auto"
                 onKeyDown={trapKeys}>
-                <h2 id="icon-prep-title" className="text-xl font-semibold mb-3">Prepare icon</h2>
+                <h2 id="icon-prep-title" className="text-xl font-semibold mb-3">{t("Prepare icon")}</h2>
                 {!mode ? <div className="space-y-3">
-                    <p>Choose how to use this image. Nothing is stored until you confirm.</p>
+                    <p>{t("Choose how to use this image. Nothing is stored until you confirm.")}</p>
                     {[
-                        ['original', 'Use as is', 'Keep the original file and colours untouched.'],
-                        ['crop', 'Crop to square', 'Pan and zoom to choose a square crop. Keep the original colours.'],
-                        ['silhouette', 'Make silhouette', 'Remove a plain background and make a grey shape for tinting. Colour and photo detail will be lost.'],
+                        ['original', 'Use as is', t("Keep the original file and colours untouched.")],
+                        ['crop', t("Crop to square"), t("Pan and zoom to choose a square crop. Keep the original colours.")],
+                        ['silhouette', t("Make silhouette"), t("Remove a plain background and make a grey shape for tinting. Colour and photo detail will be lost.")],
                     ].map(([value, title, description]) => <button type="button" key={value} data-icon-mode={value}
                         disabled={!source || !!error} onClick={() => { setError(''); setMode(value) }}
                         className="block w-full text-left border border-dark-600 rounded-lg p-3 disabled:opacity-50">
-                        <strong>{title}</strong><span className="block text-sm text-slate-300">{description}</span>
+                        <strong>{t(title)}</strong><span className="block text-sm text-slate-300">{t(description)}</span>
                         {value === 'silhouette' && <><span className="flex gap-3 my-2">
-                            <img src="/assets/icon-prep/light-example.jpg" alt="Dark coral line art on white" className="w-20 h-20 object-contain" />
-                            <img src="/assets/icon-prep/dark-example.jpg" alt="Light ghost line art on black" className="w-20 h-20 object-contain" />
-                        </span><span className="text-sm">It will work best with images like these.</span></>}
+                            <img src="/assets/icon-prep/light-example.jpg" alt={t("Dark coral line art on white")} className="w-20 h-20 object-contain" />
+                            <img src="/assets/icon-prep/dark-example.jpg" alt={t("Light ghost line art on black")} className="w-20 h-20 object-contain" />
+                        </span><span className="text-sm">{t("It will work best with images like these.")}</span></>}
                     </button>)}
                 </div> : <div className="space-y-3">
-                    <p>{mode === 'original' ? 'Use as is' : mode === 'crop' ? 'Crop to square' : 'Make silhouette'}</p>
+                    <p>{mode === 'original' ? t("Use as is") : mode === 'crop' ? t("Crop to square") : t("Make silhouette")}</p>
                     {mode === 'crop' && source && <>
-                        <div ref={cropSurface} data-icon-crop role="group" aria-label="Square crop. Arrow keys pan; plus and minus zoom."
+                        <div ref={cropSurface} data-icon-crop role="group" aria-label={t("Square crop. Arrow keys pan; plus and minus zoom.")}
                             tabIndex={0} className="relative overflow-hidden border border-dark-600 rounded-lg mx-auto"
                             style={{ width: 320, maxWidth: '100%', aspectRatio: '1', touchAction: 'none', background: '#222' }}
                             onPointerDown={e => {
@@ -182,46 +184,46 @@ export default function IconPrepDialog({ file, soundName = 'Your sound', onCance
                                         e.key === 'ArrowUp' ? 8 : e.key === 'ArrowDown' ? -8 : 0, e.currentTarget.clientWidth * 0.8)
                                 }
                             }}>
-                            <img src={source.url} alt="Image inside square crop" draggable={false} className="absolute select-none pointer-events-none"
+                            <img src={source.url} alt={t("Image inside square crop")} draggable={false} className="absolute select-none pointer-events-none"
                                 style={{ maxWidth: 'none', width: `${source.width / rect.side * 80}%`,
                                     height: `${source.height / rect.side * 80}%`, left: `${10 - rect.x / rect.side * 80}%`, top: `${10 - rect.y / rect.side * 80}%` }} />
                             <div aria-hidden="true" className="absolute pointer-events-none border-2 border-lime-500"
                                 style={{ inset: '10%', boxShadow: '0 0 0 999px rgba(0,0,0,0.65)' }} />
                         </div>
                         <label className="flex items-center justify-between text-sm" htmlFor="icon-crop-zoom">
-                            <span>Zoom</span><output data-icon-zoom-value>{Math.round(crop.scale * 100)}%</output>
+                            <span>{t("Zoom")}</span><output data-icon-zoom-value>{Math.round(crop.scale * 100)}%</output>
                         </label>
                         <div className="flex items-center justify-center gap-2">
-                            <button type="button" className={button} disabled={busy} onClick={() => zoom(1 / 1.1)} aria-label="Zoom out">−</button>
+                            <button type="button" className={button} disabled={busy} onClick={() => zoom(1 / 1.1)} aria-label={t("Zoom out")}>−</button>
                             <input id="icon-crop-zoom" data-icon-zoom type="range" min="100" max="800" step="1"
-                                aria-label="Crop zoom" aria-valuetext={`${Math.round(crop.scale * 100)} percent`}
+                                aria-label={t("Crop zoom")} aria-valuetext={t("{} percent", Math.round(crop.scale * 100))}
                                 className="flex-1 min-w-0 accent-lime-500" disabled={busy} value={Math.round(crop.scale * 100)}
                                 onChange={e => { const scale = Number(e.target.value) / 100; updateCrop(prev => ({ ...prev, scale })) }} />
-                            <button type="button" className={button} disabled={busy} onClick={() => zoom(1.1)} aria-label="Zoom in">+</button>
+                            <button type="button" className={button} disabled={busy} onClick={() => zoom(1.1)} aria-label={t("Zoom in")}>+</button>
                         </div>
-                        <p className="text-sm text-slate-300">Drag to pan. Dimmed areas will be cropped out. Scroll, pinch or use the slider to zoom. Keyboard: arrows, + and −.</p>
+                        <p className="text-sm text-slate-300">{t("Drag to pan. Dimmed areas will be cropped out. Scroll, pinch or use the slider to zoom. Keyboard: arrows, + and −.")}</p>
                     </>}
                     {mode === 'crop' ? <div className="rounded-lg bg-dark-900 p-3" data-icon-card-preview>
-                        <p className="text-xs text-slate-400 mb-2">Icon at sound-card size</p>
+                        <p className="text-xs text-slate-400 mb-2">{t("Icon at sound-card size")}</p>
                         <div className="flex items-center gap-3">
-                            <canvas ref={cropPreview} data-icon-result width="256" height="256" aria-label="Cropped icon at sound-card size"
+                            <canvas ref={cropPreview} data-icon-result width="256" height="256" aria-label={t("Cropped icon at sound-card size")}
                                 className="w-12 h-12 shrink-0" />
-                            <span className="min-w-0 truncate">{soundName || 'Your sound'}</span>
+                            <span className="min-w-0 truncate">{soundName || t("Your sound")}</span>
                         </div>
                     </div> : <div className="p-3 rounded-lg flex items-center justify-center" style={{ height: 152,
                         background: 'repeating-conic-gradient(#444 0% 25%, #292929 0% 50%) 0 / 16px 16px' }}>
-                        {previewUrl ? <img data-icon-result src={previewUrl} alt="Prepared icon preview" className="w-32 h-32 object-contain" />
-                            : <p role="status">Preparing preview…</p>}
+                        {previewUrl ? <img data-icon-result src={previewUrl} alt={t("Prepared icon preview")} className="w-32 h-32 object-contain" />
+                            : <p role="status">{t("Preparing preview…")}</p>}
                     </div>}
-                    <p className="text-sm">Confirm puts this icon in the sound editor. Save the sound to replace its current icon.
-                        {' '}The original upload is not kept for undo; keep your source file.</p>
-                    <button type="button" data-icon-back className={button} disabled={busy} onClick={() => { setMode(''); setError(''); setResult(null) }}>Back to choices</button>
+                    <p className="text-sm">{t("Confirm puts this icon in the sound editor. Save the sound to replace its current icon.")}
+                        {' '}{t("The original upload is not kept for undo; keep your source file.")}</p>
+                    <button type="button" data-icon-back className={button} disabled={busy} onClick={() => { setMode(''); setError(''); setResult(null) }}>{t("Back to choices")}</button>
                 </div>}
                 {(error || cropFailure) && <p role="alert" className="my-3 text-red-300">{error || cropFailure}</p>}
                 <div className="flex justify-end gap-2 mt-4">
-                    <button type="button" data-icon-cancel className={button} disabled={busy} onClick={onCancel}>Cancel</button>
+                    <button type="button" data-icon-cancel className={button} disabled={busy} onClick={onCancel}>{t("Cancel")}</button>
                     {mode && <button type="button" data-icon-confirm className={`${button} bg-lime-700`} disabled={!ready || busy} onClick={accept}>
-                        {busy ? 'Storing…' : 'Confirm icon'}
+                        {busy ? t("Storing…") : t("Confirm icon")}
                     </button>}
                 </div>
             </div>

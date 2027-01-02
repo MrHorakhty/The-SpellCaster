@@ -1,3 +1,5 @@
+import { languages, soundDisplayName, soundDisplayType, useLanguage } from './language.js'
+import UploadField from './UploadField.jsx'
 import { SettingsDialog, SettingsTabs } from './SettingsTabs.jsx'
 import { useState, useEffect, useLayoutEffect, useMemo, useRef, useId } from 'react'
 import IconPrepDialog from './IconPrepDialog.jsx'
@@ -179,6 +181,7 @@ const isEmojiIcon = (value) => !value || !Object.hasOwn(ICON_MAP, value)
 // Collapsible icon picker used by the Add/Edit Group, Character and Category
 // modals. Kept collapsed by default so those modals stay the size they are now.
 const IconPicker = ({ value, fallback, onChange, compact = false }) => {
+    const { t } = useLanguage()
     const pickerId = useId()
     const pickerRef = useRef(null)
     const [expanded, setExpanded] = useState(false)
@@ -205,7 +208,7 @@ const IconPicker = ({ value, fallback, onChange, compact = false }) => {
             {compact ? <button type="button" popoverTarget={pickerId} onClick={positionPicker}
                 className="flex h-10 items-center gap-2 rounded-md border border-dark-600 px-2 text-sm hover:bg-dark-700">
                 <span data-icon-preview={value || ''}>{renderIcon(value, { size: 16, fallback })}</span>
-                Choose Icon
+                {t("Choose Icon")}
             </button> : <div className="flex items-center gap-2">
                 <div
                     className="w-12 h-12 shrink-0 flex items-center justify-center bg-dark-700 border border-dark-600 rounded-lg"
@@ -220,15 +223,15 @@ const IconPicker = ({ value, fallback, onChange, compact = false }) => {
                         className="px-3 py-2 bg-dark-700 hover:bg-dark-600 rounded-lg text-sm font-medium transition-colors"
                         aria-expanded={expanded}
                     >
-                        {expanded ? 'Hide Icons' : 'Choose Icon'}
+                        {expanded ? t("Hide Icons") : t("Choose Icon")}
                     </button>
                     {value && (
                         <button
                             type="button"
                             onClick={() => onChange('')}
                             className="p-2 bg-dark-700 hover:bg-dark-600 rounded-lg transition-colors"
-                            title="Clear icon"
-                            aria-label="Clear icon"
+                            title={t("Clear icon")}
+                            aria-label={t("Clear icon")}
                         >
                             <X size={16} />
                         </button>
@@ -240,7 +243,7 @@ const IconPicker = ({ value, fallback, onChange, compact = false }) => {
                 <div ref={pickerRef} id={compact ? pickerId : undefined} popover={compact ? 'auto' : undefined}
                     className={compact ? 'settings-icon-picker border border-dark-600 bg-dark-800 p-3 text-white shadow-xl' : 'mt-3'}>
                     {compact && value && <button type="button" className="mb-2 text-sm text-slate-300 hover:text-white"
-                        onClick={() => { onChange(''); pickerRef.current.hidePopover() }}>Clear icon</button>}
+                        onClick={() => { onChange(''); pickerRef.current.hidePopover() }}>{t("Clear icon")}</button>}
                     <div className="flex mb-2 rounded-lg overflow-hidden border border-dark-600">
                         <button
                             type="button"
@@ -256,13 +259,13 @@ const IconPicker = ({ value, fallback, onChange, compact = false }) => {
                             aria-pressed={tab === 'lucide'}
                             className={`flex-1 px-3 py-1.5 text-xs font-medium transition-colors ${tab === 'lucide' ? (compact ? 'bg-dark-600 text-white' : 'bg-lime-600 text-white') : 'bg-dark-700 text-slate-300 hover:bg-dark-600'}`}
                         >
-                            Icons
+                            {t("Icons")}
                         </button>
                     </div>
                     <div className="max-h-[35vh] overflow-y-auto">
                         {tab === 'emoji' ? EMOJI_CATEGORIES.map(cat => (
                             <div key={cat.label} className="mb-2">
-                                <p className="text-[10px] uppercase tracking-wider text-slate-500 mb-1">{cat.label}</p>
+                                <p className="text-[10px] uppercase tracking-wider text-slate-500 mb-1">{t(cat.label)}</p>
                                 <div className="grid grid-cols-6 sm:grid-cols-8 gap-1">
                                     {cat.emojis.split(' ').map(e => (
                                         <button
@@ -271,7 +274,7 @@ const IconPicker = ({ value, fallback, onChange, compact = false }) => {
                                             onClick={() => { onChange(e); if (compact) pickerRef.current.hidePopover() }}
                                             className={`min-h-[40px] flex items-center justify-center rounded-lg text-xl transition-colors hover:bg-dark-600 ${value === e ? 'ring-2 ring-lime-500 bg-dark-600' : ''}`}
                                             title={e}
-                                            aria-label={`Icon ${e}`}
+                                            aria-label={t("Icon {}", e)}
                                         >
                                             {e}
                                         </button>
@@ -280,7 +283,7 @@ const IconPicker = ({ value, fallback, onChange, compact = false }) => {
                             </div>
                         )) : ICON_CATEGORIES.map(cat => (
                             <div key={cat.label} className="mb-2">
-                                <p className="text-[10px] uppercase tracking-wider text-slate-500 mb-1">{cat.label}</p>
+                                <p className="text-[10px] uppercase tracking-wider text-slate-500 mb-1">{t(cat.label)}</p>
                                 <div className="grid grid-cols-6 sm:grid-cols-8 gap-1">
                                     {cat.icons.map(name => {
                                         const LucideIcon = ICON_MAP[name]
@@ -291,7 +294,7 @@ const IconPicker = ({ value, fallback, onChange, compact = false }) => {
                                                 onClick={() => { onChange(name); if (compact) pickerRef.current.hidePopover() }}
                                                 className={`min-h-[40px] flex items-center justify-center rounded-lg transition-colors hover:bg-dark-600 ${value === name ? 'ring-2 ring-lime-500 bg-dark-600' : ''}`}
                                                 title={name}
-                                                aria-label={`Icon ${name}`}
+                                                aria-label={t("Icon {}", name)}
                                             >
                                                 <LucideIcon size={20} />
                                             </button>
@@ -928,6 +931,7 @@ const mapSoundContainers = (list, visit) => {
 // what makes a profile switch a genuine remount rather than a state swap - see
 // the Profiles block inside this component and PROFILE_SYNC_SPEC.md §0.3.
 function AppBoard() {
+    const { language, setLanguage, t } = useLanguage()
     // Load from localStorage first, fallback to data.json if it's a first-time load
     // Load from the active profile first, fallback to data.json on a first-time
     // load. The three collections below are read from ONE profile id that is
@@ -968,7 +972,7 @@ function AppBoard() {
     const charactersGroupVisible = characters.length > 0 || !deletedBuiltinGroups.includes('characters')
     const environmentGroupVisible = environmentSounds.length > 0 || !deletedBuiltinGroups.includes('environment')
     const activeGroupDeletions = deletedBuiltinGroups.filter(group => group === 'characters' ? !charactersGroupVisible : !environmentGroupVisible)
-    const builtinGroupName = type => type === 'characters' ? 'Characters' : 'Environment'
+    const builtinGroupName = type => t(type === 'characters' ? 'Characters' : 'Environment')
     const defaultTab = charactersGroupVisible ? 'characters' : environmentGroupVisible ? 'environment' : 'groups'
 
     // -----------------------------------------------------------------------
@@ -1040,7 +1044,7 @@ function AppBoard() {
             })
         } catch (err) {
             console.error('Failed to flush the current profile:', err)
-            setProfileNotice('Could not save this profile. Free storage before switching or importing.')
+            setProfileNotice(t("Could not save this profile. Free storage before switching or importing."))
             return false
         }
         return true
@@ -1048,7 +1052,7 @@ function AppBoard() {
 
     const handleSwitchProfile = (profileId) => {
         if (profileId === activeProfileId) {
-            setProfileNotice('Already on that profile')
+            setProfileNotice(t("Already on that profile"))
             return
         }
         // Persist the current board BEFORE switching, so the profile we are
@@ -1064,7 +1068,7 @@ function AppBoard() {
         // and the profile sits unversioned until something reads it, at which point
         // readProfileData assumes it predates versioning and leaves a <key>_old
         // backup of the shipped defaults behind (profileStorage.js createProfile).
-        const id = createProfile(name || 'New Profile', DATA_VERSION)
+        const id = createProfile(name || t("New Profile"), DATA_VERSION)
         if (!id) return
         setNewProfileName('')
         refreshProfiles()
@@ -1073,7 +1077,7 @@ function AppBoard() {
 
     const handleRenameProfile = (profileId) => {
         const current = profileIndex.profiles.find(p => p.id === profileId)
-        const next = window.prompt('Profile name', current?.name || '')
+        const next = window.prompt(t("Profile name"), current?.name || '')
         if (next === null) return
         renameProfile(profileId, next)
         refreshProfiles()
@@ -1081,7 +1085,7 @@ function AppBoard() {
 
     const handleDeleteProfile = async (profileId) => {
         if (profileIndex.profiles.length <= 1) {
-            setProfileNotice('The last profile cannot be deleted')
+            setProfileNotice(t("The last profile cannot be deleted"))
             return
         }
         const current = profileIndex.profiles.find(p => p.id === profileId)
@@ -1092,14 +1096,15 @@ function AppBoard() {
         // so the number goes in the prompt rather than being discovered after.
         let files
         try { files = await profileUploadFileCount(profileId) } catch (error) {
-            setProfileNotice(`Could not read this profile's uploaded files. Nothing was deleted. ${error.message}`)
+            setProfileNotice(t("Could not read this profile's uploaded files. Nothing was deleted. {}", error.message))
             return
         }
         const audioLine = files > 0
-            ? `\n\n${files} uploaded audio or icon file${files === 1 ? '' : 's'} will be permanently deleted.`
+            ? `\n\n${t(files === 1 ? '{} uploaded audio or icon file will be permanently deleted.' : '{} uploaded audio or icon files will be permanently deleted.', files)}`
             : ''
         const confirmed = window.confirm(
-            `Delete "${current?.name || 'this profile'}"?${audioLine}\n\nIts board, characters, categories, groups and settings are removed. This cannot be undone.`
+            t('Delete "{}"?', current?.name || t('this profile')) + audioLine + '\n\n' +
+            t('Its board, characters, categories, groups and settings are removed. This cannot be undone.')
         )
         if (!confirmed) return
 
@@ -1112,7 +1117,7 @@ function AppBoard() {
             // Active deletion remounts this component, so a local notice could
             // disappear. Report cleanup failure across that remount explicitly.
             console.error('Profile deleted but upload cleanup failed:', error)
-            window.alert(`The profile was deleted, but its uploaded files could not be removed. ${error.message}`)
+            window.alert(t("The profile was deleted, but its uploaded files could not be removed. {}", error.message))
         }
         refreshProfiles()
         // deleteProfile already moved the active pointer and notified listeners
@@ -1249,7 +1254,8 @@ function AppBoard() {
                 link.remove()
                 // Give the browser time to consume the URL before releasing it.
                 setTimeout(() => URL.revokeObjectURL(url), 60000)
-                setBundleNotice(`Download started for "${manifest.profile.name}": ${manifest.counts.sounds} sound(s), ${manifest.counts.files} uploaded file(s), ${(bytes.length / 1024).toFixed(0)} KB. Check your browser's downloads for the saved file.`)
+                setBundleNotice(t('Download started for "{}": {} sound(s), {} uploaded file(s), {} KB. Check your browser\'s downloads for the saved file.',
+                    manifest.profile.name, manifest.counts.sounds, manifest.counts.files, (bytes.length / 1024).toFixed(0)))
                 return
             }
 
@@ -1257,7 +1263,7 @@ function AppBoard() {
                 profileIndex.profiles.find(p => p.id === activeProfileId)?.name
             ))
             if (!path) {
-                setBundleNotice('Export cancelled, nothing was saved.')
+                setBundleNotice(t('Export cancelled, nothing was saved.'))
                 return
             }
 
@@ -1279,12 +1285,13 @@ function AppBoard() {
             }
 
             const size = (onDisk.length / 1024).toFixed(0)
-            setBundleNotice(`Exported "${manifest.profile.name}": ${manifest.counts.sounds} sound(s), ${manifest.counts.files} uploaded file(s), ${size} KB.`)
+            setBundleNotice(t('Exported "{}": {} sound(s), {} uploaded file(s), {} KB.',
+                manifest.profile.name, manifest.counts.sounds, manifest.counts.files, size))
         } catch (err) {
             console.error('[profiles] export failed:', err)
             setBundleNotice(err instanceof BundleError
                 ? err.message
-                : `Export failed: ${err && err.message ? err.message : String(err)}`)
+                : t('Export failed: {}', err?.message || String(err)))
         } finally {
             setBundleBusy(null)
         }
@@ -1327,8 +1334,10 @@ function AppBoard() {
 
             if (importMode === 'merge') {
                 const preview = previewMergeBundle(bytes, activeProfileId)
-                if (!window.confirm(`Merge preview (sounds and containers):\n${preview.added} added, ${preview.updated} updated, ${preview.deleted} deleted.\n${preview.dropped} incoming sound(s) omitted because their uploads are missing.\n\nNewer live edits win. Deletions win for a matching record; restoring creates a new record. Equal timestamps use a deterministic tie-break; older untracked data uses epoch. Entry order may change. Settings and hotkeys stay local. A safety snapshot is taken first.\n\nMerge now?`)) {
-                    setBundleNotice('Merge cancelled, nothing was changed.')
+                const mergePreview = t('Merge preview (sounds and containers):\n{} added, {} updated, {} deleted.\n{} incoming sound(s) omitted because their uploads are missing.\n\nNewer live edits win. Deletions win for a matching record; restoring creates a new record. Equal timestamps use a deterministic tie-break; older untracked data uses epoch. Entry order may change. Settings and hotkeys stay local. A safety snapshot is taken first.\n\nMerge now?',
+                    preview.added, preview.updated, preview.deleted, preview.dropped)
+                if (!window.confirm(mergePreview)) {
+                    setBundleNotice(t('Merge cancelled, nothing was changed.'))
                     return
                 }
             }
@@ -1352,7 +1361,7 @@ function AppBoard() {
             console.error('[profiles] import failed:', err)
             setBundleNotice(err instanceof BundleError
                 ? err.message
-                : `Import failed: ${err && err.message ? err.message : String(err)}`)
+                : t('Import failed: {}', err?.message || String(err)))
         } finally {
             setBundleBusy(null)
         }
@@ -2007,12 +2016,12 @@ function AppBoard() {
 
     // Predefined themes
     const predefinedThemes = {
-        'default': { name: 'Default', primary: '#0f172a' },
-        'forest': { name: 'Forest', primary: '#0d350c' },
-        'ocean': { name: 'Ocean', primary: '#001d4c' },
-        'fire': { name: 'Fire', primary: '#991212' },
-        'magic': { name: 'Magic', primary: '#442981' },
-        'gold': { name: 'Gold', primary: '#8e5a02' }
+        'default': { name: t('Default'), primary: '#0f172a' },
+        'forest': { name: t('Forest'), primary: '#0d350c' },
+        'ocean': { name: t('Ocean'), primary: '#001d4c' },
+        'fire': { name: t('Fire'), primary: '#991212' },
+        'magic': { name: t('Magic'), primary: '#442981' },
+        'gold': { name: t('Gold'), primary: '#8e5a02' }
     }
 
 
@@ -2329,9 +2338,9 @@ function AppBoard() {
         return target
     }
     const canAddSound = !!getSoundDestination()
-    const soundDestinationHint = tabType === 'characters' || (tabType === 'groups' && activeGroup?.mode === 'characters')
+    const soundDestinationHint = t(tabType === 'characters' || (tabType === 'groups' && activeGroup?.mode === 'characters')
         ? 'Add a character first to add sounds.'
-        : 'Add a category first to add sounds.'
+        : 'Add a category first to add sounds.')
 
     const openAddSoundModal = (overrideType, explicitTarget = null) => {
         // Support overriding the tab type dynamically to handle asynchronous state issues in split view
@@ -2433,7 +2442,7 @@ function AppBoard() {
 
         setSoundFormData({
             name: sound.name,
-            type: sound.type,
+            type: soundDisplayType(sound.type, t),
             icon: sound.icon || '',
             // This field marks an UPLOAD to the bundle engine. Copy it only;
             // falling back to a bundled icon's filename breaks profile export.
@@ -2491,6 +2500,9 @@ function AppBoard() {
             : (soundFormData.files || [])
 
         const payload = { ...soundFormData, files: submitFiles }
+        if (editingSound && payload.type === soundDisplayType(editingSound.type, t)) {
+            payload.type = editingSound.type
+        }
 
         // The legacy single-`file` field is superseded by the files[] array, so
         // it is dropped once the array exists. Keeping both meant the modal
@@ -3034,7 +3046,7 @@ function AppBoard() {
     }
 
     const renderUndoPriming = () => primeHistory.length > 0 && !editMode && (
-        <button type="button" onClick={undoPriming} aria-label="Undo priming" title="Undo priming"
+        <button type="button" onClick={undoPriming} aria-label={t("Undo priming")} title={t("Undo priming")}
             className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg bg-dark-700 text-amber-400">
             <Undo2 size={18} />
         </button>
@@ -3042,10 +3054,10 @@ function AppBoard() {
 
     const renderTransferButton = ref => editMode && ref && (
         <>
-        <button type="button" data-add-bundle title="Add Sound Bundle" onClick={() => openNewSoundBundle(ref)}
-            className="min-h-[44px] shrink-0 rounded-lg bg-dark-700 px-2 text-xs text-lime-400 hover:bg-dark-600">+ Bundle</button>
+        <button type="button" data-add-bundle title={t("Add Sound Bundle")} onClick={() => openNewSoundBundle(ref)}
+            className="min-h-[44px] shrink-0 rounded-lg bg-dark-700 px-2 text-xs text-lime-400 hover:bg-dark-600">{t("+ Bundle")}</button>
         <button type="button" data-transfer-current data-transfer-container={JSON.stringify(ref)}
-            title="Move or Copy Container" aria-label="Move or Copy Container"
+            title={t("Move or Copy Container")} aria-label={t("Move or Copy Container")}
             onClick={() => openContainerTransfer(ref)}
             className="min-h-[44px] min-w-[44px] flex items-center justify-center p-2 rounded-lg bg-dark-700 text-lime-400 hover:bg-dark-600 shrink-0">
             <ArrowRightLeft size={16} />
@@ -3418,7 +3430,7 @@ function AppBoard() {
                 ch.name === trimmedName && (!editingCharacter || ch.id !== editingCharacter.id)
             )
             if (nameTaken) {
-                alert(`A character named "${trimmedName}" already exists in this group.`)
+                alert(t("A character named \"{}\" already exists in this group.", trimmedName))
                 return
             }
         } else {
@@ -3426,7 +3438,7 @@ function AppBoard() {
                 character.name === trimmedName && (!editingCharacter || character.id !== editingCharacter.id)
             )
             if (nameTaken) {
-                alert(`A character named "${trimmedName}" already exists.`)
+                alert(t("A character named \"{}\" already exists.", trimmedName))
                 return
             }
         }
@@ -3818,12 +3830,12 @@ function AppBoard() {
         const file = e.target.files[0]
         if (file) {
             if (!file.type.startsWith('image/')) {
-                alert('Please select an image file')
+                alert(t("Please select an image file"))
                 return
             }
 
             if (file.size > 5 * 1024 * 1024) {
-                alert('Image file size must be less than 5MB')
+                alert(t("Image file size must be less than 5MB"))
                 return
             }
 
@@ -3848,7 +3860,7 @@ function AppBoard() {
                 }
             }
             reader.onerror = () => {
-                alert('Error loading image file')
+                alert(t("Error loading image file"))
                 const errorSettings = {
                     ...backgroundSettingsRef.current,
                     isLoading: false
@@ -3884,7 +3896,7 @@ function AppBoard() {
         )
 
         if (nameTaken) {
-            alert(`A category named "${trimmedName}" already exists.`)
+            alert(t("A category named \"{}\" already exists.", trimmedName))
             return
         }
 
@@ -4025,7 +4037,7 @@ function AppBoard() {
             g.name === trimmedName && (!editingGroup || g.id !== editingGroup.id)
         )
         if (nameTaken) {
-            alert(`A group named "${trimmedName}" already exists.`)
+            alert(t("A group named \"{}\" already exists.", trimmedName))
             return
         }
 
@@ -4219,7 +4231,7 @@ function AppBoard() {
 
         if (isSoundBundle(sound)) {
             const { members, missing } = bundlePlayback(sound, bundleSoundIndex)
-            setPlaybackNotice(missing.length ? `${sound.name}: ${missing.length} missing linked sound(s) skipped. Open the bundle to relink or remove them.` : '')
+            setPlaybackNotice(missing.length ? t('{}: {} missing linked sound(s) skipped. Open the bundle to relink or remove them.', sound.name, missing.length) : '')
             const request = playbackRequests.begin(sound.id, options.primeGroupId)
             const pendingId = mintId('bundleplay')
             setPendingBundles(previous => ({ ...previous, [pendingId]: sound.id }))
@@ -5072,6 +5084,7 @@ function AppBoard() {
 
     // Render individual sound card
     const renderSoundCard = (sound, containerType, containerId, splitTarget = null) => {
+        const displayName = soundDisplayName(sound, t)
         const actionSize = isMobile
             ? Math.round(Math.max(22, 26 * boxSize))
             : Math.round(Math.min(44, Math.max(22, 30 * boxSize)))
@@ -5168,7 +5181,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                             {isSoundBundle(sound) && !sound.iconDisplayName ? renderIcon(sound.icon || 'Music2', { fallback: <Music2 size={40 * boxSize} />, size: 40 * boxSize }) : sound.icon ? (
                                 <img
                                     src={tintedIcons[`${sound.icon}|${sound.color || 'default'}|${sound.brightness || 1}`] || loadedIcons[sound.icon] || `/assets/${sound.icon}`}
-                                    alt={sound.name}
+                                    alt={displayName}
                                     className="mb-1 object-contain shrink-0"
                                     style={{
                                         width: `${48 * boxSize}px`,
@@ -5194,16 +5207,16 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                     lineHeight: `${24 * boxSize}px`
                                 }}
                             >
-                                {sound.name}
+                                {displayName}
                             </div>
-                            <div
+                            <div data-sound-type
                                 className="text-slate-400 text-center truncate w-full px-1 shrink-0"
                                 style={{
                                     fontSize: `${11 * boxSize}px`,
                                     lineHeight: `${16 * boxSize}px`
                                 }}
                             >
-                                {isSoundBundle(sound) ? `${liveBundleMembers(sound).length} sounds · Bundle` : sound.type}
+                                {isSoundBundle(sound) ? t("{} sounds · Bundle", liveBundleMembers(sound).length) : soundDisplayType(sound.type, t)}
                             </div>
 
                             {/* Loop Indicator */}
@@ -5215,7 +5228,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                         bottom: `${8 * boxSize}px`,
                                         right: `${8 * boxSize}px`
                                     }}
-                                    title="Looping enabled"
+                                    title={t("Looping enabled")}
                                 />
                             )}
 
@@ -5228,7 +5241,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                         top: `${8 * boxSize}px`,
                                         right: `${8 * boxSize}px`
                                     }}
-                                    title={`${sound.files.length} files available`}
+                                    title={t("{} files available", sound.files.length)}
                                 />
                             )}
 
@@ -5242,10 +5255,10 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                     data-prime-badge={sound.id}
                                     className="absolute top-1 left-1 z-10 flex items-center rounded-full bg-amber-500 text-dark-900 font-semibold px-1.5 py-0.5 pointer-events-none"
                                     style={{ fontSize: `${9 * boxSize}px` }}
-                                    title="Primed: plays alongside the next sound you play"
+                                    title={t("Primed: plays alongside the next sound you play")}
                                 >
                                     <Zap size={10 * boxSize} className="shrink-0 mr-0.5" />
-                                    Primed
+                                    {t("Primed")}
                                 </span>
                             )}
 
@@ -5271,7 +5284,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                         stopTrigger(sound)
                                     }}
                                     className="absolute bottom-2 left-2 p-1 rounded-full bg-red-600 text-white hover:bg-red-700 transition-colors z-10"
-                                    title="Stop Sound"
+                                    title={t("Stop Sound")}
                                 >
                                     <Square size={12} />
                                 </button>
@@ -5286,7 +5299,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                             onClick={() => handleDeleteSound(sound.id)}
                             className={`absolute top-1 left-1 p-0.5 rounded-full bg-red-600 text-white hover:bg-red-700 transition-colors z-10 ${isMobile ? 'flex items-center justify-center opacity-100' : 'flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100'}`}
                             style={{ width: actionSize, height: actionSize }}
-                            title="Delete Sound"
+                            title={t("Delete Sound")}
                         >
                             <Trash2 size={actionIconSize} />
                         </button>
@@ -5294,7 +5307,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                             onClick={async () => { if (splitTarget) setSplitSoundTarget(splitTarget); if (isSoundBundle(sound)) setBundleEditor(sound); else await openEditSoundModal(sound) }}
                             className={`absolute top-1 right-1 p-0.5 rounded-full bg-blue-600 text-white hover:bg-blue-700 transition-colors z-10 ${isMobile ? 'flex items-center justify-center opacity-100' : 'flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100'}`}
                             style={{ width: actionSize, height: actionSize }}
-                            title={isSoundBundle(sound) ? "Edit Sound Bundle" : "Edit Sound"}
+                            title={isSoundBundle(sound) ? t("Edit Sound Bundle") : t("Edit Sound")}
                         >
                             <Edit size={actionIconSize} />
                         </button>
@@ -5305,7 +5318,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                             onClick={() => openMoveCopyModal(sound, containerType, containerId, splitTarget)}
                             className={`absolute bottom-1 left-1/2 -translate-x-1/2 p-0.5 rounded-full bg-purple-600 text-white hover:bg-purple-700 transition-colors z-10 ${isMobile ? 'flex items-center justify-center opacity-100' : 'flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100'}`}
                             style={{ width: actionSize, height: actionSize }}
-                            title="Move or Copy Sound"
+                            title={t("Move or Copy Sound")}
                         >
                             <ArrowRightLeft size={actionIconSize} />
                         </button>
@@ -5332,11 +5345,11 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                         max="1"
                         step="0.01"
                         value={cardVolume}
-                        aria-label={`${sound.name} volume`}
+                        aria-label={t("{} volume", displayName)}
                         aria-valuenow={cardVolumePercent}
                         aria-valuemin={0}
                         aria-valuemax={100}
-                        title={`${sound.name} volume: ${cardVolumePercent}% (trim on the master volume)`}
+                        title={t("{} volume: {}% (trim on the master volume)", displayName, cardVolumePercent)}
                         onChange={(e) => previewCardVolume(sound.id, e.target.value)}
                         onPointerUp={(e) => commitCardVolume(sound.id, e.target.value)}
                         onKeyUp={(e) => commitCardVolume(sound.id, e.target.value)}
@@ -5352,7 +5365,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
         const isCharacters = type === 'characters'
         if (!(isCharacters ? charactersGroupVisible : environmentGroupVisible)) return null
         const name = builtinGroupName(type)
-        const label = split ? (isCharacters ? 'Default Characters' : 'Default Environments') : name
+        const label = split ? t(isCharacters ? 'Default Characters' : 'Default Environments') : name
         return <div key={type} className="flex shrink-0 items-center gap-1">
             <button type="button" data-tab={split ? undefined : type} data-builtin-group={type} onClick={onSelect}
                 className={`shrink-0 rounded-lg px-3 py-2 text-sm font-medium ${isMobile ? 'min-h-11' : ''} ${selected ? 'bg-lime-600 text-white' : 'bg-dark-700 text-slate-300 hover:bg-dark-600'}`}>
@@ -5361,7 +5374,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                     <span className={isMobile ? 'max-w-[120px] truncate' : 'truncate'}>{label}</span>
                 </span>
             </button>
-            {editMode && <button type="button" data-delete-builtin-group={type} title={`Delete Group: ${name}`} aria-label={`Delete group ${name}`}
+            {editMode && <button type="button" data-delete-builtin-group={type} title={t("Delete Group: {}", name)} aria-label={t("Delete group {}", name)}
                 onClick={() => requestDeleteBuiltinGroup(type)}
                 className="flex min-h-8 min-w-8 items-center justify-center rounded-lg bg-dark-700 text-red-400 hover:bg-red-700 hover:text-white">
                 <Trash2 size={14} />
@@ -5374,15 +5387,15 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
         const character = containers.find(row => ['character', 'groupCharacter'].includes(row.containerType))
         const category = containers.find(row => row.containerType === 'environment' && row.label === 'Environmental Effects')
             || containers.find(row => ['environment', 'group'].includes(row.containerType))
-        const groupNames = [charactersGroupVisible && 'Characters', environmentGroupVisible && 'Environment'].filter(Boolean)
-        const exampleSounds = category?.sounds.filter(sound => !isSoundBundle(sound)).slice(0, 2).map(sound => sound.name)
+        const groupNames = [charactersGroupVisible && t('Characters'), environmentGroupVisible && t('Environment')].filter(Boolean)
+        const exampleSounds = category?.sounds.filter(sound => !isSoundBundle(sound)).slice(0, 2).map(sound => soundDisplayName(sound, t))
         return {
-            Group: groupNames.length ? groupNames.join(' and ') : groups[0]?.name,
-            Character: character && `${character.label} in ${character.groupName || 'Characters'}`,
-            Category: category && `${category.label} in ${category.groupName || 'Environment'}`,
+            Group: groupNames.length === 2 ? t('{} and {}', ...groupNames) : groupNames[0] || groups[0]?.name,
+            Character: character && t('{} in {}', character.label, character.groupName || t('Characters')),
+            Category: category && t('{} in {}', category.label, category.groupName || t('Environment')),
             'Sound Bundle': exampleSounds?.length === 2
-                ? `Example only · A bundle in ${category.label} could play ${exampleSounds.join(' and ')} together.`
-                : 'Example only · A Storm bundle could play rain and thunder together.',
+                ? t('Example only · A bundle in {} could play {} together.', category.label, t('{} and {}', ...exampleSounds))
+                : t('Example only · A Storm bundle could play rain and thunder together.'),
         }
     }
 
@@ -5553,12 +5566,12 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                 {/* Mini Sidebar */}
                 <div className="w-full md:w-64 shrink-0 bg-dark-800 rounded-xl p-4 flex flex-col">
                     <div className="flex justify-between items-center mb-4">
-                        <h2 className="text-lg font-semibold">{isCharSection ? 'Characters' : 'Environments'}</h2>
+                        <h2 className="text-lg font-semibold">{isCharSection ? t("Characters") : t("Environments")}</h2>
                         <button
                             onClick={() => setEditMode(!editMode)}
                             className={`px-3 py-2 rounded-lg transition-colors ${editMode ? 'bg-lime-600 text-white' : 'bg-dark-700 text-slate-300 hover:bg-dark-600'
                                 }`}
-                            title="Toggle Edit Mode"
+                            title={t("Toggle Edit Mode")}
                         >
                             <Edit size={16} />
                         </button>
@@ -5591,7 +5604,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                     {/* Panel-Specific Edit Actions */}
                     {editMode && source && (
                         <div className="flex flex-col gap-2 mb-4 pb-4 border-b border-dark-700">
-                            {!activeItem && <p className="text-xs text-slate-400">{isCharSection ? 'Add a character first to add sounds.' : 'Add a category first to add sounds.'}</p>}
+                            {!activeItem && <p className="text-xs text-slate-400">{isCharSection ? t("Add a character first to add sounds.") : t("Add a category first to add sounds.")}</p>}
                             {isCharSection ? (
                                 <>
                                     <button
@@ -5599,16 +5612,16 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                         className="flex items-center space-x-2 px-3 py-2 bg-dark-700 hover:bg-dark-600 rounded-lg transition-colors text-sm text-slate-200"
                                     >
                                         <User size={16} />
-                                        <span>Add Character</span>
+                                        <span>{t("Add Character")}</span>
                                     </button>
                                     <button
                                         onClick={handlePanelAddSound}
                                         disabled={!activeItem}
-                                        title={activeItem ? undefined : (isCharSection ? 'Add a character first to add sounds.' : 'Add a category first to add sounds.')}
+                                        title={activeItem ? undefined : (isCharSection ? t("Add a character first to add sounds.") : t("Add a category first to add sounds."))}
                                         className="flex items-center space-x-2 px-3 py-2 bg-dark-700 hover:bg-dark-600 rounded-lg transition-colors text-sm text-lime-400 disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
                                         <Plus size={16} />
-                                        <span>Add Sound{selection?.kind === 'group' && activeItem ? '' : ' to Character'}</span>
+                                        <span>{t(selection?.kind === 'group' && activeItem ? 'Add Sound' : 'Add Sound to Character')}</span>
                                     </button>
                                 </>
                             ) : (
@@ -5618,16 +5631,16 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                         className="flex items-center space-x-2 px-3 py-2 bg-dark-700 hover:bg-dark-600 rounded-lg transition-colors text-sm text-slate-200"
                                     >
                                         <Folder size={16} />
-                                        <span>Add Category</span>
+                                        <span>{t("Add Category")}</span>
                                     </button>
                                     <button
                                         onClick={handlePanelAddSound}
                                         disabled={!activeItem}
-                                        title={activeItem ? undefined : (isCharSection ? 'Add a character first to add sounds.' : 'Add a category first to add sounds.')}
+                                        title={activeItem ? undefined : (isCharSection ? t("Add a character first to add sounds.") : t("Add a category first to add sounds."))}
                                         className="flex items-center space-x-2 px-3 py-2 bg-dark-700 hover:bg-dark-600 rounded-lg transition-colors text-sm text-lime-400 disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
                                         <Plus size={16} />
-                                        <span>Add Sound{selection?.kind === 'group' && activeItem ? '' : ' to Environment'}</span>
+                                        <span>{t(selection?.kind === 'group' && activeItem ? 'Add Sound' : 'Add Sound to Environment')}</span>
                                     </button>
                                 </>
                             )}
@@ -5637,7 +5650,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                     <div className="space-y-2 flex-1 min-h-0 overflow-y-auto">
                         {!hasAnyItems && (
                             <p className="text-center text-xs text-slate-500 px-2 py-4">
-                                {source ? (isCharSection ? 'No characters yet. Toggle Edit Mode to add one.' : 'No categories yet. Toggle Edit Mode to add one.') : 'No groups of this type.'}
+                                {t(source ? (isCharSection ? 'No characters yet. Toggle Edit Mode to add one.' : 'No categories yet. Toggle Edit Mode to add one.') : 'No groups of this type.')}
                             </p>
                         )}
                         {source === 'top' ? (
@@ -5658,14 +5671,14 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                 <button
                                                     onClick={() => handlePanelDeleteItem(null, c.id)}
                                                     className={`absolute top-1 left-1 p-1.5 rounded-full bg-red-600 text-white hover:bg-red-700 transition-colors ${isMobile ? 'opacity-100' : 'flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100'}`}
-                                                    title="Delete Character"
+                                                    title={t("Delete Character")}
                                                 >
                                                     <Trash2 size={12} />
                                                 </button>
                                                 <button
                                                     onClick={() => handlePanelEditItem(null, c.id)}
                                                     className={`absolute top-1 right-1 p-1.5 rounded-full bg-blue-600 text-white hover:bg-blue-700 transition-colors ${isMobile ? 'opacity-100' : 'flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100'}`}
-                                                    title="Edit Character"
+                                                    title={t("Edit Character")}
                                                 >
                                                     <Edit size={12} />
                                                 </button>
@@ -5689,14 +5702,14 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                 <button
                                                     onClick={() => handlePanelDeleteItem(null, e.category)}
                                                     className={`absolute top-1 left-1 p-1.5 rounded-full bg-red-600 text-white hover:bg-red-700 transition-colors ${isMobile ? 'opacity-100' : 'flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100'}`}
-                                                    title="Delete Category"
+                                                    title={t("Delete Category")}
                                                 >
                                                     <Trash2 size={12} />
                                                 </button>
                                                 <button
                                                     onClick={() => handlePanelEditItem(null, e.category)}
                                                     className={`absolute top-1 right-1 p-1.5 rounded-full bg-blue-600 text-white hover:bg-blue-700 transition-colors ${isMobile ? 'opacity-100' : 'flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100'}`}
-                                                    title="Edit Category"
+                                                    title={t("Edit Category")}
                                                 >
                                                     <Edit size={12} />
                                                 </button>
@@ -5709,7 +5722,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                             <>
                                 {sourceGroup && (isCharSection ? (sourceGroup.characters || []) : (sourceGroup.categories || [])).length === 0 && (
                                     <p className="text-center text-xs text-slate-500 px-2 py-2">
-                                        {isCharSection ? 'No characters in this group.' : 'No categories in this group.'}
+                                        {isCharSection ? t("No characters in this group.") : t("No categories in this group.")}
                                     </p>
                                 )}
                                 {sourceGroup && (isCharSection ? (sourceGroup.characters || []) : (sourceGroup.categories || [])).map(item => {
@@ -5731,14 +5744,14 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                     <button
                                                         onClick={() => handlePanelDeleteItem(source, itemId)}
                                                         className={`absolute top-1 left-1 p-1.5 rounded-full bg-red-600 text-white hover:bg-red-700 transition-colors ${isMobile ? 'opacity-100' : 'flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100'}`}
-                                                        title={isCharSection ? 'Delete Character' : 'Delete Category'}
+                                                        title={isCharSection ? t("Delete Character") : t("Delete Category")}
                                                     >
                                                         <Trash2 size={12} />
                                                     </button>
                                                     <button
                                                         onClick={() => handlePanelEditItem(source, itemId)}
                                                         className={`absolute top-1 right-1 p-1.5 rounded-full bg-blue-600 text-white hover:bg-blue-700 transition-colors ${isMobile ? 'opacity-100' : 'flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100'}`}
-                                                        title={isCharSection ? 'Edit Character' : 'Edit Category'}
+                                                        title={isCharSection ? t("Edit Character") : t("Edit Category")}
                                                     >
                                                         <Edit size={12} />
                                                     </button>
@@ -5758,12 +5771,12 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                     <h2 className="text-lg font-semibold text-slate-200 truncate">
                         {activeItem
                             ? (activeItem.groupName ? `${activeItem.groupName}, ${activeItem.displayName}` : activeItem.displayName)
-                            : (isCharSection ? 'Select Character' : 'Select Category')}
+                            : (isCharSection ? t("Select Character") : t("Select Category"))}
                     </h2>
                     <div className="flex gap-1 shrink-0">
-                        {renderPrimeButton(activeItem?.sounds, 'Prime all')}
+                        {renderPrimeButton(activeItem?.sounds, t("Prime all"))}
                         {renderTransferButton(activeItem ? { containerType: activeItem.containerType, containerId: activeItem.containerId, groupId: activeItem.splitTarget?.groupId || null } : null)}
-                        {editMode && sourceGroup && <button data-transfer-group title="Move or Copy Group" onClick={() => openContainerTransfer({ containerType: 'groupRoot', containerId: sourceGroup.id, groupId: sourceGroup.id })} className="px-2 py-1 rounded-lg bg-dark-700 text-xs text-lime-400">Group</button>}
+                        {editMode && sourceGroup && <button data-transfer-group title={t("Move or Copy Group")} onClick={() => openContainerTransfer({ containerType: 'groupRoot', containerId: sourceGroup.id, groupId: sourceGroup.id })} className="px-2 py-1 rounded-lg bg-dark-700 text-xs text-lime-400">{t("Group")}</button>}
                     </div>
                     </div>
                     <div className="flex flex-wrap gap-4" data-transfer-drop={activeItem ? JSON.stringify({ containerType: activeItem.containerType, containerId: activeItem.containerId, groupId: activeItem.splitTarget?.groupId || null }) : undefined}>
@@ -5787,14 +5800,14 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
         const added = importNotice.imported || 0
         const skipped = importNotice.skipped || 0
         const parts = []
-        parts.push(`${added} file${added === 1 ? '' : 's'} added`)
-        if (skipped > 0) parts.push(`${skipped} already present`)
+        parts.push(t(added === 1 ? '{} file added' : '{} files added', added))
+        if (skipped > 0) parts.push(t('{} already present', skipped))
         const dropped = (importNotice.dropped || []).length
         if (dropped > 0) {
-            parts.push(`${dropped} sound${dropped === 1 ? '' : 's'} skipped: this app does not have the audio for ${dropped === 1 ? 'it' : 'them'}`)
+            parts.push(t(dropped === 1 ? '{} sound skipped: this app does not have the audio for it' : '{} sounds skipped: this app does not have the audio for them', dropped))
         }
         if (importNotice.dataVersionSkew) {
-            parts.push(`the bundle's data version (${importNotice.dataVersionSkew.bundle}) was migrated forward to this app's (${importNotice.dataVersionSkew.app})`)
+            parts.push(t("the bundle's data version ({}) was migrated forward to this app's ({})", importNotice.dataVersionSkew.bundle, importNotice.dataVersionSkew.app))
         }
         return parts.join('; ') + '.'
     })()
@@ -5821,7 +5834,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                     className="shrink-0"
                     style={isMobile ? { paddingTop: 'env(safe-area-inset-top)' } : undefined}
                 >
-                    {playbackNotice && <p role="alert" className="px-3 py-2 text-amber-300">{playbackNotice}<button type="button" onClick={() => setPlaybackNotice('')} className="ml-3 underline">Dismiss</button></p>}
+                    {playbackNotice && <p role="alert" className="px-3 py-2 text-amber-300">{playbackNotice}<button type="button" onClick={() => setPlaybackNotice('')} className="ml-3 underline">{t("Dismiss")}</button></p>}
                     {macroRuns.error && !showSettingsModal && <p role="alert" className="px-3 py-2 text-amber-300">{macroRuns.error}</p>}
                     {/* Import summary. It renders on the mount AFTER the import's remount,
                         because that is the only place a message about it can survive: the
@@ -5831,13 +5844,13 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                             <Upload size={18} className="shrink-0 mt-0.5" />
                             <div className="flex-1 min-w-0">
                                 <p className="text-sm font-semibold truncate">
-                                    {importNotice.mode === 'merge' ? 'Merged' : 'Imported'} &quot;{importNotice.profileName}&quot;
+                                    {importNotice.mode === 'merge' ? t("Merged") : t("Imported")} &quot;{importNotice.profileName}&quot;
                                 </p>
                                 <p className="text-xs opacity-90 break-words">{importNoticeSummary}</p>
                                 {(importNotice.files || []).length > 0 && (
                                     <details className="mt-1 text-xs opacity-90">
                                         <summary className="cursor-pointer select-none">
-                                            {importNotice.files.length} file{(importNotice.files.length === 1 ? '' : 's')} in the bundle
+                                            {t(importNotice.files.length === 1 ? '{} file in the bundle' : '{} files in the bundle', importNotice.files.length)}
                                         </summary>
                                         <ul className="mt-1 space-y-0.5 break-words">
                                             {importNotice.files.map(f => (
@@ -5853,8 +5866,8 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                             <button
                                 onClick={() => setImportNotice(null)}
                                 className="shrink-0 min-h-[44px] min-w-[44px] -my-2 flex items-center justify-center rounded-lg hover:bg-lime-900 transition-colors"
-                                title="Dismiss"
-                                aria-label="Dismiss import summary"
+                                title={t("Dismiss")}
+                                aria-label={t("Dismiss import summary")}
                             >
                                 <X size={18} />
                             </button>
@@ -5862,21 +5875,21 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                     )}
                     {globalShortcutErrors.length > 0 && <div role="alert" data-global-shortcut-error className="flex items-center gap-3 px-4 py-2 bg-amber-900 text-amber-100">
                         <p className="flex-1 min-w-0 text-sm break-words">{globalShortcutErrors[0][1]}</p>
-                        <button className="min-h-[44px] px-3 rounded-lg bg-dark-800 shrink-0 text-sm" onClick={() => { setSettingsSection('Hotkeys'); setShowSettingsModal(true) }}>Review hotkeys</button>
+                        <button className="min-h-[44px] px-3 rounded-lg bg-dark-800 shrink-0 text-sm" onClick={() => { setSettingsSection('Hotkeys'); setShowSettingsModal(true) }}>{t("Review hotkeys")}</button>
                     </div>}
                     {/* Save failure banner: a failed localStorage write is otherwise invisible */}
                     {saveError && (
                         <div role="alert" className="flex items-start gap-3 px-4 py-2.5 bg-red-700 text-white">
                             <AlertTriangle size={18} className="shrink-0 mt-0.5" />
                             <div className="flex-1 min-w-0">
-                                <p className="text-sm font-semibold">Change not saved</p>
-                                <p className="text-xs opacity-90 break-words">{saveError} It will be lost when you close the app.</p>
+                                <p className="text-sm font-semibold">{t("Change not saved")}</p>
+                                <p className="text-xs opacity-90 break-words">{saveError} {t("It will be lost when you close the app.")}</p>
                             </div>
                             <button
                                 onClick={() => setSaveError(null)}
                                 className="shrink-0 min-h-[44px] min-w-[44px] -my-2 flex items-center justify-center rounded-lg hover:bg-red-800 transition-colors"
-                                title="Dismiss"
-                                aria-label="Dismiss save error"
+                                title={t("Dismiss")}
+                                aria-label={t("Dismiss save error")}
                             >
                                 <X size={18} />
                             </button>
@@ -5891,7 +5904,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                     <div className="w-full px-4 pb-2 pt-3" style={{ paddingTop: 'max(env(safe-area-inset-top), 12px)' }}>
                         <div className="flex items-center justify-between gap-2">
                             <div className="flex min-w-0 flex-1 items-center space-x-2">
-                                <img src="/assets/Icon.png" alt="App Icon" className="h-10 w-10 shrink-0" />
+                                <img src="/assets/Icon.png" alt={t("App Icon")} className="h-10 w-10 shrink-0" />
                                 <h1 title="The SpellCaster" className="min-w-0 truncate text-2xl font-fantaisie tracking-wider">The SpellCaster</h1>
                             </div>
                             <div className="flex shrink-0 items-center gap-1">
@@ -5902,7 +5915,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                     <button
                                         onClick={clearAllPrimes}
                                         className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg bg-amber-600 text-white hover:bg-amber-700 transition-colors"
-                                        title={`Clear ${primedSoundIds.size} primed sound(s)`}
+                                        title={t("Clear {} primed sound(s)", primedSoundIds.size)}
                                     >
                                         <RotateCcw size={18} />
                                     </button>
@@ -5911,18 +5924,18 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                     onClick={stopAllSounds}
                                     disabled={Object.keys(soundInstances).length === 0 && Object.keys(pendingBundles).length === 0 && macroRuns.running.length === 0}
                                     className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:bg-dark-700 disabled:text-slate-500 disabled:cursor-not-allowed transition-colors"
-                                    title="Stop All Sounds"
+                                    title={t("Stop All Sounds")}
                                 >
                                     <Square size={18} />
                                 </button>
                                 <button
                                     onClick={openSettingsModal}
                                     className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg bg-dark-700 text-slate-300 hover:bg-dark-600 transition-colors"
-                                    title="Settings"
+                                    data-open-settings title={t("Settings")}
                                 >
                                     <Settings size={18} />
                                 </button>
-                                <button type="button" title="Help" aria-label="Help" onClick={() => setShowHelpGuide(true)} className="min-h-[44px] min-w-[44px] rounded-lg bg-dark-700 hover:bg-dark-600 transition-colors text-lg font-bold text-slate-200">?</button>
+                                <button type="button" title={t("Help")} aria-label={t("Help")} data-open-help onClick={() => setShowHelpGuide(true)} className="min-h-[44px] min-w-[44px] rounded-lg bg-dark-700 hover:bg-dark-600 transition-colors text-lg font-bold text-slate-200">?</button>
                             </div>
                         </div>
                         <div className="flex items-center justify-center gap-2 mt-2">
@@ -5957,7 +5970,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                     }
                                 }}
                                 className="no-spin text-xs text-slate-400 bg-transparent w-[3ch] p-0 text-right shrink-0"
-                                title={`Volume: ${Math.round(masterVolume * 100)}%`}
+                                title={t("Volume: {}%", Math.round(masterVolume * 100))}
                             />
                             <span className="text-xs text-slate-400 shrink-0 -ml-1">%</span>
                             <input
@@ -5968,7 +5981,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                 value={masterVolume}
                                 onChange={(e) => updateMasterVolume(parseFloat(e.target.value))}
                                 className="slider min-h-[44px] w-[90px]"
-                                title={`Volume: ${Math.round(masterVolume * 100)}%`}
+                                title={t("Volume: {}%", Math.round(masterVolume * 100))}
                             />
                             <div className="w-px h-6 bg-dark-600 shrink-0"></div>
                             <ZoomIn size={16} className="text-slate-300 shrink-0 -mr-1" />
@@ -6002,7 +6015,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                     }
                                 }}
                                 className="no-spin text-xs text-slate-400 bg-transparent w-[3ch] p-0 text-right shrink-0"
-                                title={`Box Size: ${Math.round(boxSize * 100)}%`}
+                                title={t("Box Size: {}%", Math.round(boxSize * 100))}
                             />
                             <span className="text-xs text-slate-400 shrink-0 -ml-1">%</span>
                             <input
@@ -6013,7 +6026,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                 value={boxSize}
                                 onChange={(e) => handleBoxSizeChange(parseFloat(e.target.value))}
                                 className="slider min-h-[44px] w-[90px]"
-                                title={`Box Size: ${Math.round(boxSize * 100)}%`}
+                                title={t("Box Size: {}%", Math.round(boxSize * 100))}
                             />
                         </div>
                     </div>
@@ -6023,7 +6036,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                             <div className="flex items-center space-x-2 shrink-0">
-                                <img src="/assets/Icon.png" alt="App Icon" className="h-8 w-8" />
+                                <img src="/assets/Icon.png" alt={t("App Icon")} className="h-8 w-8" />
                                 <h1 className="text-2xl font-fantaisie tracking-wider whitespace-nowrap">The SpellCaster</h1>
                             </div>
 
@@ -6031,12 +6044,12 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                             <div className="h-6 w-px bg-dark-600 mx-1 hidden md:block"></div>
                             <div className="flex items-center space-x-2 bg-dark-900 px-2.5 py-1 rounded-lg border border-dark-600 shrink-0">
                                 <span className="text-xs font-medium text-slate-300 leading-tight text-center hidden sm:inline">
-                                    Split<br />View
+                                    {t("Split View")}
                                 </span>
-                                <span className="text-xs font-medium text-slate-300 sm:hidden">Split</span>
+                                <span className="text-xs font-medium text-slate-300 sm:hidden">{t("Split View")}</span>
                                 <button
                                     type="button"
-                                    data-split-view aria-label="Split View"
+                                    data-split-view aria-label={t("Split View")}
                                     onClick={() => setIsSplitView(!isSplitView)}
                                     className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors shrink-0 ${isSplitView ? 'bg-lime-600' : 'bg-dark-600'
                                         }`}
@@ -6059,7 +6072,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                     value={masterVolume}
                                     onChange={(e) => updateMasterVolume(parseFloat(e.target.value))}
                                     className="slider w-24"
-                                    title={`Volume: ${Math.round(masterVolume * 100)}%`}
+                                    title={t("Volume: {}%", Math.round(masterVolume * 100))}
                                 />
                                 <div className="flex items-center">
                                     <input
@@ -6091,7 +6104,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                             }
                                         }}
                                         className="w-14 bg-dark-700 border border-dark-600 rounded-lg px-2 py-1 text-sm text-slate-300 focus:outline-none focus:ring-2 focus:ring-lime-500"
-                                        title="Volume (%)"
+                                        title={t("Volume (%)")}
                                     />
                                     <span className="text-sm text-slate-400 ml-1">%</span>
                                 </div>
@@ -6108,7 +6121,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                     value={boxSize}
                                     onChange={(e) => handleBoxSizeChange(parseFloat(e.target.value))}
                                     className="slider w-20"
-                                    title={`Box Size: ${Math.round(boxSize * 100)}%`}
+                                    title={t("Box Size: {}%", Math.round(boxSize * 100))}
                                 />
                                 <div className="flex items-center">
                                     <input
@@ -6140,7 +6153,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                             }
                                         }}
                                         className="w-14 bg-dark-700 border border-dark-600 rounded-lg px-2 py-1 text-sm text-slate-300 focus:outline-none focus:ring-2 focus:ring-lime-500"
-                                        title="Box Size (%)"
+                                        title={t("Box Size (%)")}
                                     />
                                     <span className="text-sm text-slate-400 ml-1">%</span>
                                 </div>
@@ -6152,7 +6165,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                 <button
                                     onClick={clearAllPrimes}
                                     className="px-4 py-2 rounded-lg bg-amber-600 text-white hover:bg-amber-700 transition-colors flex items-center gap-2"
-                                    title={`Clear ${primedSoundIds.size} primed sound(s)`}
+                                    title={t("Clear {} primed sound(s)", primedSoundIds.size)}
                                 >
                                     <RotateCcw size={20} />
                                     <span className="text-sm tabular-nums">{primedSoundIds.size}</span>
@@ -6164,7 +6177,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                 onClick={stopAllSounds}
                                 disabled={Object.keys(soundInstances).length === 0 && Object.keys(pendingBundles).length === 0 && macroRuns.running.length === 0}
                                 className="px-4 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:bg-dark-700 disabled:text-slate-500 disabled:cursor-not-allowed transition-colors"
-                                title="Stop All Sounds"
+                                title={t("Stop All Sounds")}
                             >
                                 <Square size={20} />
                             </button>
@@ -6177,7 +6190,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                     ? 'bg-lime-600 text-white hover:bg-lime-700' 
                                     : 'bg-dark-700 text-slate-300 hover:bg-dark-600'
                                 }`}
-                                title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+                                title={isFullscreen ? t("Exit Fullscreen") : t("Enter Fullscreen")}
                             >
                                 <Maximize size={20} />
                             </button>
@@ -6186,11 +6199,11 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                             <button
                                 onClick={openSettingsModal}
                                 className="px-4 py-2 rounded-lg bg-dark-700 text-slate-300 hover:bg-dark-600 transition-colors"
-                                title="Settings"
+                                data-open-settings title={t("Settings")}
                             >
                                 <Settings size={20} />
                             </button>
-                            <button type="button" title="Help" aria-label="Help" onClick={() => setShowHelpGuide(true)} className="min-h-11 min-w-11 rounded-lg bg-dark-700 hover:bg-dark-600 transition-colors text-xl font-bold text-slate-200">?</button>
+                            <button type="button" title={t("Help")} aria-label={t("Help")} data-open-help onClick={() => setShowHelpGuide(true)} className="min-h-11 min-w-11 rounded-lg bg-dark-700 hover:bg-dark-600 transition-colors text-xl font-bold text-slate-200">?</button>
                         </div>
                     </div>
                 </div>
@@ -6205,7 +6218,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                         <div className="flex items-center justify-between flex-wrap gap-4">
                             <div className="flex items-center space-x-2">
                                 <Settings size={16} />
-                                <span className="font-medium">Edit Mode Active</span>
+                                <span className="font-medium">{t("Edit Mode Active")}</span>
                             </div>
                             <div className="flex items-center space-x-2">
                                 <button
@@ -6213,7 +6226,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                     className="flex items-center space-x-2 px-3 py-1 bg-dark-700 hover:bg-dark-600 rounded-lg transition-colors"
                                 >
                                     <Folder size={16} />
-                                    <span>Add Group</span>
+                                    <span>{t("Add Group")}</span>
                                 </button>
                                 {tabType === 'characters' && (
                                     <button
@@ -6221,7 +6234,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                         className="flex items-center space-x-2 px-3 py-1 bg-dark-700 hover:bg-dark-600 rounded-lg transition-colors"
                                     >
                                         <User size={16} />
-                                        <span>Add Character</span>
+                                        <span>{t("Add Character")}</span>
                                     </button>
                                 )}
                                 {tabType === 'groups' && activeGroup?.mode === 'characters' && (
@@ -6230,7 +6243,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                         className="flex items-center space-x-2 px-3 py-1 bg-dark-700 hover:bg-dark-600 rounded-lg transition-colors"
                                     >
                                         <User size={16} />
-                                        <span>Add Character</span>
+                                        <span>{t("Add Character")}</span>
                                     </button>
                                 )}
                                 {(tabType === 'environment' || (tabType === 'groups' && activeGroup && activeGroup.mode !== 'characters')) && (
@@ -6239,7 +6252,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                         className="flex items-center space-x-2 px-3 py-1 bg-dark-700 hover:bg-dark-600 rounded-lg transition-colors"
                                     >
                                         <Folder size={16} />
-                                        <span>Add Category</span>
+                                        <span>{t("Add Category")}</span>
                                     </button>
                                 )}
                                 <button
@@ -6249,11 +6262,11 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                     className="flex items-center space-x-2 px-3 py-1 bg-dark-700 hover:bg-dark-600 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     <Plus size={16} />
-                                    <span>Add Sound</span>
+                                    <span>{t("Add Sound")}</span>
                                 </button>
                             </div>
                         </div>
-                        <div className="text-sm mt-1">{canAddSound ? 'Sounds are disabled in edit mode' : soundDestinationHint}</div>
+                        <div className="text-sm mt-1">{canAddSound ? t("Sounds are disabled in edit mode") : soundDestinationHint}</div>
                     </div>
                 )}
 
@@ -6280,7 +6293,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                     <button
                                         onClick={() => setIsPanelOpen(true)}
                                         className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg bg-dark-700 text-slate-300 hover:bg-dark-600 transition-colors"
-                                        title="Open navigation"
+                                        title={t("Open navigation")}
                                     >
                                         <Menu size={20} />
                                     </button>
@@ -6310,7 +6323,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                         })}
                                     </div>
                                     {editMode && (
-                                        <button type="button" onClick={openAddGroupModal} title="Add New Group" aria-label="Add New Group"
+                                        <button type="button" onClick={openAddGroupModal} title={t("Add New Group")} aria-label={t("Add New Group")}
                                             className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full bg-lime-600 text-white hover:bg-lime-700 transition-colors">
                                             <Plus size={18} />
                                         </button>
@@ -6342,13 +6355,13 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                 <span className="truncate">{activeHeadingName}</span>
                                             </h2>
                                             <div className="flex items-center gap-2 shrink-0">
-                                                {renderPrimeButton(activeHeadingEntity?.sounds, 'Prime all')}
+                                                {renderPrimeButton(activeHeadingEntity?.sounds, t("Prime all"))}
                                                 {renderTransferButton(activeTransferRef)}
-                                                {editMode && tabType === 'groups' && activeGroup && <button data-transfer-group title="Move or Copy Group" onClick={() => openContainerTransfer({ containerType: 'groupRoot', containerId: activeGroup.id, groupId: activeGroup.id })} className="p-2 rounded-lg bg-dark-700 text-xs text-lime-400">Group</button>}
+                                                {editMode && tabType === 'groups' && activeGroup && <button data-transfer-group title={t("Move or Copy Group")} onClick={() => openContainerTransfer({ containerType: 'groupRoot', containerId: activeGroup.id, groupId: activeGroup.id })} className="p-2 rounded-lg bg-dark-700 text-xs text-lime-400">{t("Group")}</button>}
                                                 <button
                                                     onClick={() => { if (!isPanelOpen) setEditMode(!editMode) }}
                                                     className={`min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg transition-colors z-30 ${editMode ? 'bg-lime-600 text-white' : 'bg-dark-700 text-slate-300 hover:bg-dark-600'} ${isPanelOpen ? 'pointer-events-none opacity-40' : ''}`}
-                                                    title={editMode ? 'Exit Edit Mode' : 'Enter Edit Mode'}
+                                                    title={editMode ? t("Exit Edit Mode") : t("Enter Edit Mode")}
                                                 >
                                                     <Edit size={16} />
                                                 </button>
@@ -6376,17 +6389,17 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                             ref={drawerRef}
                                             role="dialog"
                                             aria-modal="true"
-                                            aria-label="Navigation"
+                                            aria-label={t("Navigation")}
                                             className="fixed top-0 left-0 bottom-0 w-[80%] max-w-[320px] bg-dark-950 z-50 shadow-2xl flex flex-col drawer-slide"
                                             style={{ paddingTop: 'max(env(safe-area-inset-top), 8px)', opacity: 0.9 }}>
                                             <div className="flex items-center justify-between p-3 border-b border-dark-700">
-                                                <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-300">Navigate</h3>
+                                                <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-300">{t("Navigate")}</h3>
                                                 <button
                                                     ref={drawerCloseButtonRef}
                                                     onClick={() => setIsPanelOpen(false)}
                                                     className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-slate-300 hover:bg-dark-700 transition-colors"
-                                                    title="Close"
-                                                    aria-label="Close navigation"
+                                                    title={t("Close")}
+                                                    aria-label={t("Close navigation")}
                                                 >
                                                     <X size={20} />
                                                 </button>
@@ -6415,8 +6428,8 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                                     <button
                                                                         onClick={() => handleDeleteGroup(group.id)}
                                                                         className="absolute -top-1.5 -right-1.5 p-1 rounded-full bg-red-600 text-white hover:bg-red-700 transition-colors z-10 min-h-[24px] min-w-[24px] flex items-center justify-center"
-                                                                        title={`Delete Group: ${group.name}`}
-                                                                        aria-label={`Delete group ${group.name}`}
+                                                                        title={t("Delete Group: {}", group.name)}
+                                                                        aria-label={t("Delete group {}", group.name)}
                                                                     >
                                                                         <Trash2 size={10} />
                                                                     </button>
@@ -6429,13 +6442,13 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                     <div className="space-y-2 mb-3">
                                                         {!canAddSound && <p className="px-4 text-xs text-slate-400">{soundDestinationHint}</p>}
                                                         {charactersGroupVisible && <CollectionIconEditor
-                                                            label="Characters icon"
+                                                            label={t("Characters icon")}
                                                             value={charSectionIcon}
                                                             fallback={<User size={14} />}
                                                             onChange={updateCharSectionIcon}
                                                         />}
                                                         {environmentGroupVisible && <CollectionIconEditor
-                                                            label="Environment icon"
+                                                            label={t("Environment icon")}
                                                             value={envSectionIcon}
                                                             fallback={<Music size={14} />}
                                                             onChange={updateEnvSectionIcon}
@@ -6450,14 +6463,14 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                             className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-medium min-h-[44px] transition-colors ${activeGroup.mode === 'characters' ? 'bg-lime-600 text-white' : 'bg-dark-700 text-slate-300 hover:bg-dark-600'}`}
                                                         >
                                                             <User size={14} />
-                                                            <span>Character Pack</span>
+                                                            <span>{t("Character Pack")}</span>
                                                         </button>
                                                         <button
                                                             onClick={() => { toggleGroupMode(activeGroup.id) }}
                                                             className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-medium min-h-[44px] transition-colors ${activeGroup.mode !== 'characters' ? 'bg-lime-600 text-white' : 'bg-dark-700 text-slate-300 hover:bg-dark-600'}`}
                                                         >
                                                             <Music size={14} />
-                                                            <span>Environment Pack</span>
+                                                            <span>{t("Environment Pack")}</span>
                                                         </button>
                                                     </div>
                                                 )}
@@ -6471,7 +6484,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                                     className="w-full flex items-center space-x-3 px-4 py-3 bg-dark-700 hover:bg-dark-600 rounded-lg transition-colors text-sm text-lime-400 font-medium min-h-[44px]"
                                                                 >
                                                                     <User size={16} className="shrink-0" />
-                                                                    <span>Add Character</span>
+                                                                    <span>{t("Add Character")}</span>
                                                                 </button>
                                                                 <button
                                                                     onClick={() => openAddSoundModal('characters')}
@@ -6480,7 +6493,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                                     className="w-full flex items-center space-x-3 px-4 py-3 bg-dark-700 hover:bg-dark-600 rounded-lg transition-colors text-sm text-lime-400 font-medium min-h-[44px] disabled:opacity-50 disabled:cursor-not-allowed"
                                                                 >
                                                                     <Plus size={16} className="shrink-0" />
-                                                                    <span>Add Sound</span>
+                                                                    <span>{t("Add Sound")}</span>
                                                                 </button>
                                                             </>
                                                         ) : tabType === 'groups' && activeGroup?.mode === 'characters' ? (
@@ -6490,7 +6503,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                                     className="w-full flex items-center space-x-3 px-4 py-3 bg-dark-700 hover:bg-dark-600 rounded-lg transition-colors text-sm text-lime-400 font-medium min-h-[44px]"
                                                                 >
                                                                     <User size={16} className="shrink-0" />
-                                                                    <span>Add Character</span>
+                                                                    <span>{t("Add Character")}</span>
                                                                 </button>
                                                                 <button
                                                                     onClick={() => openAddSoundModal('groups')}
@@ -6499,7 +6512,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                                     className="w-full flex items-center space-x-3 px-4 py-3 bg-dark-700 hover:bg-dark-600 rounded-lg transition-colors text-sm text-lime-400 font-medium min-h-[44px] disabled:opacity-50 disabled:cursor-not-allowed"
                                                                 >
                                                                     <Plus size={16} className="shrink-0" />
-                                                                    <span>Add Sound</span>
+                                                                    <span>{t("Add Sound")}</span>
                                                                 </button>
                                                             </>
                                                         ) : tabType === 'groups' ? (
@@ -6509,7 +6522,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                                     className="w-full flex items-center space-x-3 px-4 py-3 bg-dark-700 hover:bg-dark-600 rounded-lg transition-colors text-sm text-lime-400 font-medium min-h-[44px]"
                                                                 >
                                                                     <Folder size={16} className="shrink-0" />
-                                                                    <span>Add Category</span>
+                                                                    <span>{t("Add Category")}</span>
                                                                 </button>
                                                                 <button
                                                                     onClick={() => openAddSoundModal('groups')}
@@ -6518,7 +6531,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                                     className="w-full flex items-center space-x-3 px-4 py-3 bg-dark-700 hover:bg-dark-600 rounded-lg transition-colors text-sm text-lime-400 font-medium min-h-[44px] disabled:opacity-50 disabled:cursor-not-allowed"
                                                                 >
                                                                     <Plus size={16} className="shrink-0" />
-                                                                    <span>Add Sound</span>
+                                                                    <span>{t("Add Sound")}</span>
                                                                 </button>
                                                             </>
                                                         ) : (
@@ -6528,7 +6541,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                                     className="w-full flex items-center space-x-3 px-4 py-3 bg-dark-700 hover:bg-dark-600 rounded-lg transition-colors text-sm text-lime-400 font-medium min-h-[44px]"
                                                                 >
                                                                     <Folder size={16} className="shrink-0" />
-                                                                    <span>Add Category</span>
+                                                                    <span>{t("Add Category")}</span>
                                                                 </button>
                                                                 <button
                                                                     onClick={() => openAddSoundModal('environment')}
@@ -6537,7 +6550,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                                     className="w-full flex items-center space-x-3 px-4 py-3 bg-dark-700 hover:bg-dark-600 rounded-lg transition-colors text-sm text-lime-400 font-medium min-h-[44px] disabled:opacity-50 disabled:cursor-not-allowed"
                                                                 >
                                                                     <Plus size={16} className="shrink-0" />
-                                                                    <span>Add Sound</span>
+                                                                    <span>{t("Add Sound")}</span>
                                                                 </button>
                                                             </>
                                                         )}
@@ -6547,17 +6560,17 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
 
                                             <div className="flex-1 overflow-y-auto no-scrollbar px-3 pb-4 space-y-1.5" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 16px)' }}>
                                                 {tabType === 'characters' && characters.length === 0 && (
-                                                    <p className="text-center text-xs text-slate-500 px-2 py-4">No characters yet. Open Edit Mode to add one.</p>
+                                                    <p className="text-center text-xs text-slate-500 px-2 py-4">{t("No characters yet. Open Edit Mode to add one.")}</p>
                                                 )}
                                                 {tabType === 'environment' && environmentSounds.length === 0 && (
-                                                    <p className="text-center text-xs text-slate-500 px-2 py-4">No categories yet. Open Edit Mode to add one.</p>
+                                                    <p className="text-center text-xs text-slate-500 px-2 py-4">{t("No categories yet. Open Edit Mode to add one.")}</p>
                                                 )}
                                                 {tabType === 'groups' && activeGroup?.mode === 'characters' && (activeGroup?.characters || []).length === 0 && (
-                                                    <p className="text-center text-xs text-slate-500 px-2 py-4">No characters yet. Open Edit Mode to add one.</p>
+                                                    <p className="text-center text-xs text-slate-500 px-2 py-4">{t("No characters yet. Open Edit Mode to add one.")}</p>
                                                 )}
-                                                {tabType === 'groups' && !activeGroup && <p className="px-2 py-4 text-center text-xs text-slate-500">No groups yet. Open Edit Mode to add one.</p>}
+                                                {tabType === 'groups' && !activeGroup && <p className="px-2 py-4 text-center text-xs text-slate-500">{t("No groups yet. Open Edit Mode to add one.")}</p>}
                                                 {tabType === 'groups' && activeGroup && activeGroup.mode !== 'characters' && (activeGroup.categories || []).length === 0 && (
-                                                    <p className="text-center text-xs text-slate-500 px-2 py-4">No categories yet. Open Edit Mode to add one.</p>
+                                                    <p className="text-center text-xs text-slate-500 px-2 py-4">{t("No categories yet. Open Edit Mode to add one.")}</p>
                                                 )}
                                                 {tabType === 'characters' && characters.map(char => (
                                                     <div key={char.id} className="relative">
@@ -6574,8 +6587,8 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                             <button
                                                                 onClick={() => handleDeleteCharacter(char.id)}
                                                                 className="absolute -top-1.5 -right-1.5 p-1 rounded-full bg-red-600 text-white hover:bg-red-700 transition-colors z-10 min-h-[24px] min-w-[24px] flex items-center justify-center"
-                                                                title={`Delete Character: ${char.name}`}
-                                                                aria-label={`Delete character ${char.name}`}
+                                                                title={t("Delete Character: {}", char.name)}
+                                                                aria-label={t("Delete character {}", char.name)}
                                                             >
                                                                 <Trash2 size={10} />
                                                             </button>
@@ -6597,8 +6610,8 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                             <button
                                                                 onClick={() => handleDeleteCategory(cat.category)}
                                                                 className="absolute -top-1.5 -right-1.5 p-1 rounded-full bg-red-600 text-white hover:bg-red-700 transition-colors z-10 min-h-[24px] min-w-[24px] flex items-center justify-center"
-                                                                title={`Delete Category: ${cat.category}`}
-                                                                aria-label={`Delete category ${cat.category}`}
+                                                                title={t("Delete Category: {}", cat.category)}
+                                                                aria-label={t("Delete category {}", cat.category)}
                                                             >
                                                                 <Trash2 size={10} />
                                                             </button>
@@ -6620,8 +6633,8 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                             <button
                                                                 onClick={() => handleDeleteCharacter(ch.id)}
                                                                 className="absolute -top-1.5 -right-1.5 p-1 rounded-full bg-red-600 text-white hover:bg-red-700 transition-colors z-10 min-h-[24px] min-w-[24px] flex items-center justify-center"
-                                                                title={`Delete Character: ${ch.name}`}
-                                                                aria-label={`Delete character ${ch.name}`}
+                                                                title={t("Delete Character: {}", ch.name)}
+                                                                aria-label={t("Delete character {}", ch.name)}
                                                             >
                                                                 <Trash2 size={10} />
                                                             </button>
@@ -6643,8 +6656,8 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                             <button
                                                                 onClick={() => handleDeleteCategory(cat.category)}
                                                                 className="absolute -top-1.5 -right-1.5 p-1 rounded-full bg-red-600 text-white hover:bg-red-700 transition-colors z-10 min-h-[24px] min-w-[24px] flex items-center justify-center"
-                                                                title={`Delete Category: ${cat.category}`}
-                                                                aria-label={`Delete category ${cat.category}`}
+                                                                title={t("Delete Category: {}", cat.category)}
+                                                                aria-label={t("Delete category {}", cat.category)}
                                                             >
                                                                 <Trash2 size={10} />
                                                             </button>
@@ -6662,12 +6675,12 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                         {!isMobile && (
                         <div className="w-full lg:w-64 shrink-0 bg-dark-800 rounded-xl p-4 flex flex-col">
                             <div className="flex justify-between items-center mb-4">
-                                <h2 className="text-lg font-semibold">Groups</h2>
+                                <h2 className="text-lg font-semibold">{t("Groups")}</h2>
                                 <button
                                     onClick={() => setEditMode(!editMode)}
                                     className={`px-3 py-2 rounded-lg transition-colors ${editMode ? 'bg-lime-600 text-white' : 'bg-dark-700 text-slate-300 hover:bg-dark-600'
                                         }`}
-                                    title="Toggle Edit Mode"
+                                    title={t("Toggle Edit Mode")}
                                 >
                                     <Edit size={16} />
                                 </button>
@@ -6695,8 +6708,8 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                             <button
                                                 onClick={() => handleDeleteGroup(group.id)}
                                                 className="absolute -top-1.5 -right-1.5 p-1 rounded-full bg-red-600 text-white hover:bg-red-700 transition-colors z-10 min-h-[24px] min-w-[24px] flex items-center justify-center"
-                                                title={`Delete Group: ${group.name}`}
-                                                aria-label={`Delete group ${group.name}`}
+                                                title={t("Delete Group: {}", group.name)}
+                                                aria-label={t("Delete group {}", group.name)}
                                             >
                                                 <Trash2 size={10} />
                                             </button>
@@ -6708,13 +6721,13 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                             {editMode && (
                                 <div className="space-y-2 mb-3">
                                     {charactersGroupVisible && <CollectionIconEditor
-                                        label="Characters icon"
+                                        label={t("Characters icon")}
                                         value={charSectionIcon}
                                         fallback={<User size={14} />}
                                         onChange={updateCharSectionIcon}
                                     />}
                                     {environmentGroupVisible && <CollectionIconEditor
-                                        label="Environment icon"
+                                        label={t("Environment icon")}
                                         value={envSectionIcon}
                                         fallback={<Music size={14} />}
                                         onChange={updateEnvSectionIcon}
@@ -6729,31 +6742,31 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                         className={`flex-1 flex items-center justify-center gap-2 py-2 text-xs font-medium min-h-[36px] transition-colors ${activeGroup.mode === 'characters' ? 'bg-lime-600 text-white' : 'bg-dark-700 text-slate-300 hover:bg-dark-600'}`}
                                     >
                                         <User size={12} />
-                                        <span>Character Pack</span>
+                                        <span>{t("Character Pack")}</span>
                                     </button>
                                     <button
                                         onClick={() => toggleGroupMode(activeGroup.id)}
                                         className={`flex-1 flex items-center justify-center gap-2 py-2 text-xs font-medium min-h-[36px] transition-colors ${activeGroup.mode !== 'characters' ? 'bg-lime-600 text-white' : 'bg-dark-700 text-slate-300 hover:bg-dark-600'}`}
                                     >
                                         <Music size={12} />
-                                        <span>Environment Pack</span>
+                                        <span>{t("Environment Pack")}</span>
                                     </button>
                                 </div>
                             )}
 
                             <div className="space-y-2 flex-1 overflow-y-auto no-scrollbar">
                                 {tabType === 'characters' && characters.length === 0 && (
-                                    <p className="text-center text-xs text-slate-500 px-2 py-4">No characters yet. Toggle Edit Mode to add one.</p>
+                                    <p className="text-center text-xs text-slate-500 px-2 py-4">{t("No characters yet. Toggle Edit Mode to add one.")}</p>
                                 )}
                                 {tabType === 'environment' && environmentSounds.length === 0 && (
-                                    <p className="text-center text-xs text-slate-500 px-2 py-4">No categories yet. Toggle Edit Mode to add one.</p>
+                                    <p className="text-center text-xs text-slate-500 px-2 py-4">{t("No categories yet. Toggle Edit Mode to add one.")}</p>
                                 )}
                                 {tabType === 'groups' && activeGroup?.mode === 'characters' && (activeGroup?.characters || []).length === 0 && (
-                                    <p className="text-center text-xs text-slate-500 px-2 py-4">No characters yet. Toggle Edit Mode to add one.</p>
+                                    <p className="text-center text-xs text-slate-500 px-2 py-4">{t("No characters yet. Toggle Edit Mode to add one.")}</p>
                                 )}
-                                {tabType === 'groups' && !activeGroup && <p className="px-2 py-4 text-center text-xs text-slate-500">No groups yet. Toggle Edit Mode to add one.</p>}
+                                {tabType === 'groups' && !activeGroup && <p className="px-2 py-4 text-center text-xs text-slate-500">{t("No groups yet. Toggle Edit Mode to add one.")}</p>}
                                 {tabType === 'groups' && activeGroup && activeGroup.mode !== 'characters' && (activeGroup.categories || []).length === 0 && (
-                                    <p className="text-center text-xs text-slate-500 px-2 py-4">No categories yet. Toggle Edit Mode to add one.</p>
+                                    <p className="text-center text-xs text-slate-500 px-2 py-4">{t("No categories yet. Toggle Edit Mode to add one.")}</p>
                                 )}
                                 {tabType === 'characters' && characters.map(char => (
                                     <div key={char.id} className="relative group">
@@ -6771,14 +6784,14 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                 <button
                                                     onClick={() => handleDeleteCharacter(char.id)}
                                                     className="absolute top-1 left-1 p-1.5 rounded-full bg-red-600 text-white hover:bg-red-700 transition-colors opacity-0 group-hover:opacity-100"
-                                                    title="Delete Character"
+                                                    title={t("Delete Character")}
                                                 >
                                                     <Trash2 size={12} />
                                                 </button>
                                                 <button
                                                     onClick={() => handleEditCharacter(char.id)}
                                                     className="absolute top-1 right-1 p-1.5 rounded-full bg-blue-600 text-white hover:bg-blue-700 transition-colors opacity-0 group-hover:opacity-100"
-                                                    title="Edit Character"
+                                                    title={t("Edit Character")}
                                                 >
                                                     <Edit size={12} />
                                                 </button>
@@ -6803,14 +6816,14 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                 <button
                                                     onClick={() => handleDeleteCategory(cat.category)}
                                                     className="absolute top-1 left-1 p-1.5 rounded-full bg-red-600 text-white hover:bg-red-700 transition-colors opacity-0 group-hover:opacity-100"
-                                                    title="Delete Category"
+                                                    title={t("Delete Category")}
                                                 >
                                                     <Trash2 size={12} />
                                                 </button>
                                                 <button
                                                     onClick={() => handleEditCategory(cat.category)}
                                                     className="absolute top-1 right-1 p-1.5 rounded-full bg-blue-600 text-white hover:bg-blue-700 transition-colors opacity-0 group-hover:opacity-100"
-                                                    title="Edit Category"
+                                                    title={t("Edit Category")}
                                                 >
                                                     <Edit size={12} />
                                                 </button>
@@ -6835,14 +6848,14 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                 <button
                                                     onClick={() => handleDeleteCharacter(ch.id)}
                                                     className="absolute top-1 left-1 p-1.5 rounded-full bg-red-600 text-white hover:bg-red-700 transition-colors opacity-0 group-hover:opacity-100"
-                                                    title="Delete Character"
+                                                    title={t("Delete Character")}
                                                 >
                                                     <Trash2 size={12} />
                                                 </button>
                                                 <button
                                                     onClick={() => handleEditCharacter(ch.id)}
                                                     className="absolute top-1 right-1 p-1.5 rounded-full bg-blue-600 text-white hover:bg-blue-700 transition-colors opacity-0 group-hover:opacity-100"
-                                                    title="Edit Character"
+                                                    title={t("Edit Character")}
                                                 >
                                                     <Edit size={12} />
                                                 </button>
@@ -6866,14 +6879,14 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                 <button
                                                     onClick={() => handleDeleteCategory(cat.category)}
                                                     className="absolute top-1 left-1 p-1.5 rounded-full bg-red-600 text-white hover:bg-red-700 transition-colors opacity-0 group-hover:opacity-100"
-                                                    title="Delete Category"
+                                                    title={t("Delete Category")}
                                                 >
                                                     <Trash2 size={12} />
                                                 </button>
                                                 <button
                                                     onClick={() => handleEditCategory(cat.category)}
                                                     className="absolute top-1 right-1 p-1.5 rounded-full bg-blue-600 text-white hover:bg-blue-700 transition-colors opacity-0 group-hover:opacity-100"
-                                                    title="Edit Category"
+                                                    title={t("Edit Category")}
                                                 >
                                                     <Edit size={12} />
                                                 </button>
@@ -6894,23 +6907,23 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                     <span className="truncate">{activeHeadingName}</span>
                                 </h2>
                                 <div className="flex items-center gap-2 shrink-0">
-                                    {renderPrimeButton(activeHeadingEntity?.sounds, 'Prime all')}
+                                    {renderPrimeButton(activeHeadingEntity?.sounds, t("Prime all"))}
                                     {renderTransferButton(activeTransferRef)}
                                 </div>
                                 {editMode && tabType === 'groups' && activeGroup && (
                                     <div className="flex items-center gap-2 shrink-0">
-                                        <button data-transfer-group title="Move or Copy Group" onClick={() => openContainerTransfer({ containerType: 'groupRoot', containerId: activeGroup.id, groupId: activeGroup.id })} className="p-2 rounded-lg bg-dark-700 text-xs text-lime-400">Transfer group</button>
+                                        <button data-transfer-group title={t("Move or Copy Group")} onClick={() => openContainerTransfer({ containerType: 'groupRoot', containerId: activeGroup.id, groupId: activeGroup.id })} className="p-2 rounded-lg bg-dark-700 text-xs text-lime-400">{t("Transfer group")}</button>
                                         <button
                                             onClick={() => handleEditGroup(activeGroup.id)}
                                             className="p-2 rounded-lg bg-dark-700 text-slate-300 hover:bg-dark-600 transition-colors"
-                                            title="Edit Group"
+                                            title={t("Edit Group")}
                                         >
                                             <Edit size={16} />
                                         </button>
                                         <button
                                             onClick={() => handleDeleteGroup(activeGroup.id)}
                                             className="p-2 rounded-lg bg-red-600 text-white hover:bg-red-700 transition-colors"
-                                            title="Delete Group"
+                                            title={t("Delete Group")}
                                         >
                                             <Trash2 size={16} />
                                         </button>
@@ -6930,7 +6943,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                 )}
             </div>
 
-            {showHelpGuide && <HelpGuide examples={helpExamples()} onClose={() => { setShowHelpGuide(false); window.requestAnimationFrame(() => document.querySelector('button[title="Help"]')?.focus()) }} />}
+            {showHelpGuide && <HelpGuide examples={helpExamples()} onClose={() => { setShowHelpGuide(false); window.requestAnimationFrame(() => document.querySelector('[data-open-help]')?.focus()) }} />}
             {bundleEditor && <SoundBundleEditor bundle={bundleEditor} containers={allSoundContainers()} suspended={showSoundModal}
                 targets={soundTargets} renderSoundIcon={renderSettingsSoundIcon} renderGroupIcon={icon => renderIcon(icon, { fallback: <Folder size={16} /> })} onClose={() => { setBundleEditor(null); setBundleChildEditor(null) }}
                 onEditSound={async (sound, save, linked) => { setBundleChildEditor({ save, linked }); await openEditSoundModal(sound) }}
@@ -6947,7 +6960,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                         <div className="p-6">
                             <div className="flex items-center justify-between mb-6">
                                 <h2 className="text-xl font-bold">
-                                    {editingSound ? 'Edit Sound' : 'Add New Sound'}
+                                    {editingSound ? t("Edit Sound") : t("Add New Sound")}
                                 </h2>
                                 <button
                                     onClick={() => setShowSoundModal(false)}
@@ -6958,12 +6971,12 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                 </button>
                             </div>
 
-                            {bundleChildEditor?.linked && <p role="status" className="mb-3 text-sm text-amber-200">This is a linked sound. Its original and every other link change when you save the bundle.</p>}
+                            {bundleChildEditor?.linked && <p role="status" className="mb-3 text-sm text-amber-200">{t("This is a linked sound. Its original and every other link change when you save the bundle.")}</p>}
                             <form onSubmit={handleSoundFormSubmit}>
-                                {!editingSound && !getSoundDestination(tabType, splitSoundTarget) && <p role="alert" className="px-6 py-3 text-amber-300">The destination is no longer available. Close this form and select a category or character before adding a sound.</p>}
+                                {!editingSound && !getSoundDestination(tabType, splitSoundTarget) && <p role="alert" className="px-6 py-3 text-amber-300">{t("The destination is no longer available. Close this form and select a category or character before adding a sound.")}</p>}
                                 <div className="space-y-4">
                                     <div>
-                                        <label className="block text-sm font-medium mb-1">Sound Name *</label>
+                                        <label className="block text-sm font-medium mb-1">{t("Sound Name *")}</label>
                                         <input
                                             type="text"
                                             name="name"
@@ -6975,36 +6988,29 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium mb-1">Sound Type</label>
+                                        <label className="block text-sm font-medium mb-1">{t("Sound Type")}</label>
                                         <input
                                             type="text"
                                             name="type"
                                             value={soundFormData.type}
                                             onChange={handleSoundFormChange}
                                             className="w-full bg-dark-700 border border-dark-600 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-lime-500"
-                                            placeholder="e.g., Fire, Healing, Ambience"
+                                            placeholder={t("e.g., Fire, Healing, Ambience")}
                                         />
                                     </div>
 
-                                    <div>
-                                        <label className="block text-sm font-medium mb-1">Upload Icon File</label>
-                                        <input
-                                            type="file"
-                                            accept=".svg,.png,.jpg,.jpeg,.gif,.webp"
-                                            onChange={handleIconUpload}
-                                            className="w-full bg-dark-700 border border-dark-600 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-lime-500 file:bg-dark-600 file:border-0 file:text-slate-300 file:mr-4"
-                                        />
-                                    </div>
+                                    <UploadField label={t('Upload Icon File')} accept=".svg,.png,.jpg,.jpeg,.gif,.webp"
+                                        onChange={handleIconUpload} selection={soundFormData.iconDisplayName || soundFormData.icon} />
 
                                     <div>
                                         {/* Enhanced Icon Preview */}
                                         {(iconPreview || soundFormData.icon) && (
                                             <div className="mb-4 p-4 bg-dark-800 rounded-lg border border-dark-700">
-                                                <label className="block text-sm font-medium mb-2">Icon Preview</label>
+                                                <label className="block text-sm font-medium mb-2">{t("Icon Preview")}</label>
                                                 <div className="flex flex-col items-center justify-center space-y-2">
                                                     <img
                                                         src={tintedPreview || iconPreview || loadedFormIcon || `/assets/${soundFormData.icon}`}
-                                                        alt="Icon preview"
+                                                        alt={t("Icon preview")}
                                                         className="w-16 h-16 object-contain"
                                                     />
                                                     <div className="text-center">
@@ -7015,7 +7021,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                                 onClick={clearIconUpload}
                                                                 className="mt-1 text-xs text-red-400 hover:text-red-300"
                                                             >
-                                                                Remove
+                                                                {t("Remove")}
                                                             </button>
                                                         )}
                                                     </div>
@@ -7023,8 +7029,8 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                             </div>
                                         )}
 
-                                        <p className="text-xs text-slate-500 mb-1">Gray images are easier to color</p>
-                                        <label className="block text-sm font-medium mb-1">Tint (Optional)</label>
+                                        <p className="text-xs text-slate-500 mb-1">{t("Gray images are easier to color")}</p>
+                                        <label className="block text-sm font-medium mb-1">{t("Tint (Optional)")}</label>
                                         <div className="space-y-3">
                                             <div className="flex space-x-2">
                                                 <input
@@ -7042,13 +7048,13 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                         : 'bg-dark-700 border-dark-600 hover:bg-dark-600'
                                                         }`}
                                                 >
-                                                    Default
+                                                    {t("Default")}
                                                 </button>
                                             </div>
 
                                             {soundFormData.color !== '#84cc16' && (
                                                 <div>
-                                                    <label className="block text-sm font-medium mb-1">Brightness: {Math.round((soundFormData.brightness || 1) * 100)}%</label>
+                                                    <label className="block text-sm font-medium mb-1">{t("Brightness:")} {Math.round((soundFormData.brightness || 1) * 100)}%</label>
                                                     <div className="flex items-center space-x-3">
                                                         <input
                                                             type="range"
@@ -7080,13 +7086,13 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
 
                                         {/* Glow Effect Controls */}
                                         <div data-glow-controls className="py-4 mt-4 border-t border-dark-700">
-                                            <h3 className="text-lg font-medium mb-3">Glow Effect</h3>
+                                            <h3 className="text-lg font-medium mb-3">{t("Glow Effect")}</h3>
 
                                             {/* Glow Toggle */}
                                             <div className="flex items-center justify-between mb-4">
                                                 <div className="flex items-center space-x-2">
                                                     <Sparkles size={20} className="text-lime-500" />
-                                                    <span className="text-slate-300">Enable Glow Effect</span>
+                                                    <span className="text-slate-300">{t("Enable Glow Effect")}</span>
                                                 </div>
                                                 <button
                                                     type="button"
@@ -7103,18 +7109,18 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                             {soundFormData.glowEnabled && (
                                                 <div className="space-y-3">
                                                     <div className="flex items-center gap-3">
-                                                        <label htmlFor="glowColor" className="text-sm text-slate-300">Glow Color</label>
-                                                        <input id="glowColor" type="color" name="glowColor" aria-label="Glow color"
+                                                        <label htmlFor="glowColor" className="text-sm text-slate-300">{t("Glow Color")}</label>
+                                                        <input id="glowColor" type="color" name="glowColor" aria-label={t("Glow color")}
                                                             value={soundFormData.glowColor} onChange={handleSoundFormChange}
                                                             className="w-10 h-10 cursor-pointer rounded-lg border border-dark-600" />
                                                     </div>
-                                                    <input type="range" aria-label="Glow color hue" min="0" max="359" step="1"
+                                                    <input type="range" aria-label={t("Glow color hue")} min="0" max="359" step="1"
                                                         value={colorHue(soundFormData.glowColor)}
                                                         onChange={e => setSoundFormData(prev => ({ ...prev, glowColor: hueColor(e.target.value) }))}
                                                         className="glow-hue-slider w-full h-3 rounded-lg appearance-none cursor-pointer"
                                                         style={{ background: 'linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)' }} />
                                                     <div className="flex items-center justify-between">
-                                                        <span className="text-sm text-slate-400">Glow Prominence</span>
+                                                        <span className="text-sm text-slate-400">{t("Glow Prominence")}</span>
                                                         <span className="text-sm text-slate-300">{Math.round(soundFormData.glowProminence * 100)}%</span>
                                                     </div>
                                                     <input
@@ -7128,8 +7134,8 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                         className="w-full h-2 bg-dark-600 rounded-lg appearance-none cursor-pointer slider"
                                                     />
                                                     <div className="flex justify-between text-xs text-slate-500">
-                                                        <span>Subtle</span>
-                                                        <span>Prominent</span>
+                                                        <span>{t("Subtle")}</span>
+                                                        <span>{t("Prominent")}</span>
                                                     </div>
                                                 </div>
                                             )}
@@ -7148,7 +7154,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                         className="w-4 h-4 text-lime-500 bg-dark-700 border-dark-600 rounded focus:ring-lime-500"
                                                     />
                                                     <label htmlFor="randomPlay" className="text-sm">
-                                                        Play random file from selection
+                                                        {t("Play random file from selection")}
                                                     </label>
                                                 </div>
                                             )}
@@ -7162,35 +7168,30 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                 className="w-4 h-4 text-lime-500 bg-dark-700 border-dark-600 rounded focus:ring-lime-500"
                                             />
                                             <label htmlFor="loop" className="text-sm">
-                                                Loop sound continuously
+                                                {t("Loop sound continuously")}
                                             </label>
                                         </div>
 
                                         </div>
 
                                         <div>
-                                            <label className="block text-sm font-medium mb-1">Upload Audio Files *</label>
-                                            <input
-                                                type="file"
-                                                accept=".mp3,.wav,.ogg"
-                                                multiple
-                                                onChange={handleMultipleAudioUpload}
-                                                className="w-full bg-dark-700 border border-dark-600 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-lime-500 file:bg-dark-600 file:border-0 file:text-slate-300 file:mr-4"
-                                            />
+                                            <UploadField label={t('Upload Audio Files *')} accept=".mp3,.wav,.ogg" multiple
+                                                onChange={handleMultipleAudioUpload} selection={audioFiles.length > 0 &&
+                                                    t(audioFiles.length === 1 ? '{} file selected' : '{} files selected', audioFiles.length)} />
 
                                             {/* Multiple files preview */}
                                             {audioFiles.length > 0 && (
                                                 <div className="mt-3 space-y-2">
                                                     <div className="flex justify-between items-center">
                                                         <span className="text-sm text-slate-400">
-                                                            {audioFiles.length} file{audioFiles.length !== 1 ? 's' : ''} uploaded
+                                                            {t(audioFiles.length === 1 ? '{} file uploaded' : '{} files uploaded', audioFiles.length)}
                                                         </span>
                                                         <button
                                                             type="button"
                                                             onClick={clearMultipleAudioUpload}
                                                             className="text-xs text-red-400 hover:text-red-300"
                                                         >
-                                                            Remove All
+                                                            {t("Remove All")}
                                                         </button>
                                                     </div>
 
@@ -7224,26 +7225,25 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                                         onError={() => handleFileLengthFailed(storedName)}
                                                                     />
                                                                     <span className="text-xs text-slate-400 truncate max-w-[140px]">{fileObj.displayName || fileObj.name}</span>
-                                                                    <span className="text-xs text-slate-500">{len ? formatLength(len) : 'measuring…'}</span>
+                                                                    <span className="text-xs text-slate-500">{len ? formatLength(len) : t("measuring…")}</span>
                                                                     <button
                                                                         type="button"
                                                                         onClick={() => removeAudioFile(audioFiles.findIndex(f => (f.storedName || f.name) === storedName))}
                                                                         className="text-xs text-red-400 hover:text-red-300 p-1"
-                                                                        title="Remove file"
+                                                                        title={t("Remove file")}
                                                                     >
-                                                                        Remove
+                                                                        {t("Remove")}
                                                                     </button>
                                                                 </div>
 
                                                                 {!len ? (
                                                                     lengthFailed ? (
                                                                         <div className="text-xs text-amber-400 bg-dark-900/50 rounded p-2" data-fade-unmeasurable>
-                                                                            This file cannot be measured, so fades are unavailable here. Stored fade values are
-                                                                            preserved. Re-upload the file to set fades.
+                                                                            {t("This file cannot be measured, so fades are unavailable here. Stored fade values are preserved. Re-upload the file to set fades.")}
                                                                         </div>
                                                                     ) : (
                                                                         <div className="text-xs text-slate-500 bg-dark-900/50 rounded p-2">
-                                                                            Measuring this file&hellip;
+                                                                            {t("Measuring this file…")}
                                                                         </div>
                                                                     )
                                                                 ) : (
@@ -7256,11 +7256,11 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                                         <div
                                                                             className="fade-tl"
                                                                             role="slider"
-                                                                            aria-label={`Play Until for ${fileObj.displayName || fileObj.name}`}
+                                                                            aria-label={t("Play Until for {}", fileObj.displayName || fileObj.name)}
                                                                             aria-valuemin={0}
                                                                             aria-valuemax={len}
                                                                             aria-valuenow={playUntil}
-                                                                            aria-valuetext={playUntil > 0 ? `stop at ${formatLength(end)}` : 'whole file'}
+                                                                            aria-valuetext={playUntil > 0 ? t("stop at {}", formatLength(end)) : t("whole file")}
                                                                             tabIndex={0}
                                                                             onPointerDown={(e) => {
                                                                                 const el = e.currentTarget
@@ -7304,7 +7304,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                                         </div>
                                                                         <div className="flex justify-between text-[11px] text-slate-500 mb-3" data-fade-caption>
                                                                             <span>0s</span>
-                                                                            <span>{playUntil > 0 ? `stop at ${formatLength(end)}` : 'never - whole file plays'}</span>
+                                                                            <span>{playUntil > 0 ? t("stop at {}", formatLength(end)) : t("never - whole file plays")}</span>
                                                                             <span>{formatLength(len)}</span>
                                                                         </div>
 
@@ -7314,7 +7314,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                                                 const inputId = `fade-${field}-${storedName}`
                                                                                 return (
                                                                                     <div key={field} className="grid grid-cols-[74px_1fr_84px] items-center gap-2">
-                                                                                        <label htmlFor={inputId} className="text-xs text-slate-400">{label}</label>
+                                                                                        <label htmlFor={inputId} className="text-xs text-slate-400">{t(label)}</label>
                                                                                         <input
                                                                                             id={inputId}
                                                                                             type="range"
@@ -7328,7 +7328,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                                                         />
                                                                                         <input
                                                                                             type="number"
-                                                                                            aria-label={`${label} in seconds`}
+                                                                                            aria-label={t("{} in seconds", t(label))}
                                                                                             className="no-spin w-full bg-dark-700 border border-dark-600 rounded px-2 py-1 text-xs text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-lime-500"
                                                                                             value={value === 0 ? '' : value}
                                                                                             onChange={(e) => handleFileFadeChange(storedName, field, e.target.value)}
@@ -7380,7 +7380,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                         <div className="pt-4 border-t border-dark-700">
                                             <div className="flex items-center justify-between mb-2">
                                                 <label htmlFor="soundVolumeRange" className="text-sm font-medium">
-                                                    Sound Volume
+                                                    {t("Sound Volume")}
                                                 </label>
                                                 <div className="flex items-center justify-end gap-1">
                                                     <input
@@ -7419,7 +7419,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                 className="w-full h-2 bg-dark-600 rounded-lg appearance-none cursor-pointer slider"
                                             />
                                             <p className="text-xs text-slate-500 mt-1">
-                                                Trim applied on top of the master volume. 100% leaves this sound alone.
+                                                {t("Trim applied on top of the master volume. 100% leaves this sound alone.")}
                                             </p>
                                         </div>
 
@@ -7430,14 +7430,14 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                     onClick={() => setShowSoundModal(false)}
                                                     className="px-4 py-2 bg-dark-700 hover:bg-dark-600 rounded-lg transition-colors"
                                                 >
-                                                    Cancel
+                                                    {t("Cancel")}
                                                 </button>
                                                 <button
                                                     type="submit"
                                                     disabled={(!editingSound && !getSoundDestination(tabType, splitSoundTarget)) || !soundFormData.name.trim() || (!soundFormData.file && audioFiles.length === 0 && !soundFormData.files?.length)}
                                                     className="px-4 py-2 bg-lime-600 hover:bg-lime-700 text-white rounded-lg transition-colors disabled:bg-dark-600 disabled:text-slate-500 disabled:cursor-not-allowed"
                                                 >
-                                                    {editingSound ? 'Save Changes' : 'Add Sound'}
+                                                    {editingSound ? t("Save Changes") : t("Add Sound")}
                                                 </button>
                                             </div>
                                         </div>
@@ -7455,7 +7455,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                     <div className={`bg-dark-800 rounded-t-xl sm:rounded-xl w-full sm:max-w-md max-h-[90vh] overflow-y-auto ${isMobile ? 'min-h-[80vh]' : ''}`}>
                         <div className="p-6">
                             <div className="flex items-center justify-between mb-6">
-                                <h2 className="text-xl font-bold">{editingCharacter ? 'Edit Character' : 'Add New Character'}</h2>
+                                <h2 className="text-xl font-bold">{editingCharacter ? t("Edit Character") : t("Add New Character")}</h2>
                                 <button
                                     onClick={() => setShowCharacterModal(false)}
                                     className="p-1 hover:bg-dark-700 rounded-lg"
@@ -7467,20 +7467,20 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                             <form onSubmit={handleCharacterFormSubmit}>
                                 <div className="space-y-4">
                                     <div>
-                                        <label className="block text-sm font-medium mb-1">Character Name *</label>
+                                        <label className="block text-sm font-medium mb-1">{t("Character Name *")}</label>
                                         <input
                                             type="text"
                                             name="name"
                                             value={characterFormData.name}
                                             onChange={handleCharacterFormChange}
                                             className="w-full bg-dark-700 border border-dark-600 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-lime-500"
-                                            placeholder="e.g., Elf Sorcerer, Human Paladin"
+                                            placeholder={t("e.g., Elf Sorcerer, Human Paladin")}
                                             required
                                         />
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium mb-1">Icon</label>
+                                        <label className="block text-sm font-medium mb-1">{t("Icon")}</label>
                                         <IconPicker
                                             value={characterFormData.icon}
                                             fallback={<User size={22} className="shrink-0 text-slate-400" />}
@@ -7495,14 +7495,14 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                 onClick={() => setShowCharacterModal(false)}
                                                 className="px-4 py-2 bg-dark-700 hover:bg-dark-600 rounded-lg transition-colors"
                                             >
-                                                Cancel
+                                                {t("Cancel")}
                                             </button>
                                             <button
                                                 type="submit"
                                                 disabled={!characterFormData.name.trim()}
                                                 className="px-4 py-2 bg-lime-600 hover:bg-lime-700 text-white rounded-lg transition-colors disabled:bg-dark-600 disabled:text-slate-500 disabled:cursor-not-allowed"
                                             >
-                                                {editingCharacter ? 'Save Changes' : 'Add Character'}
+                                                {editingCharacter ? t("Save Changes") : t("Add Character")}
                                             </button>
                                         </div>
                                     </div>
@@ -7519,7 +7519,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                     <div className={`bg-dark-800 rounded-t-xl sm:rounded-xl w-full sm:max-w-md max-h-[90vh] overflow-y-auto ${isMobile ? 'min-h-[80vh]' : ''}`}>
                         <div className="p-6">
                             <div className="flex items-center justify-between mb-6">
-                                <h2 className="text-xl font-bold">{editingCategory ? 'Edit Category' : 'Add New Category'}</h2>
+                                <h2 className="text-xl font-bold">{editingCategory ? t("Edit Category") : t("Add New Category")}</h2>
                                 <button
                                     onClick={() => setShowCategoryModal(false)}
                                     className="p-1 hover:bg-dark-700 rounded-lg"
@@ -7531,20 +7531,20 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                             <form onSubmit={handleCategoryFormSubmit}>
                                 <div className="space-y-4">
                                     <div>
-                                        <label className="block text-sm font-medium mb-1">Category Name *</label>
+                                        <label className="block text-sm font-medium mb-1">{t("Category Name *")}</label>
                                         <input
                                             type="text"
                                             name="name"
                                             value={categoryFormData.name}
                                             onChange={handleCategoryFormChange}
                                             className="w-full bg-dark-700 border border-dark-600 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-lime-500"
-                                            placeholder="e.g., Forest, Tavern, Battlefield"
+                                            placeholder={t("e.g., Forest, Tavern, Battlefield")}
                                             required
                                         />
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium mb-1">Icon</label>
+                                        <label className="block text-sm font-medium mb-1">{t("Icon")}</label>
                                         <IconPicker
                                             value={categoryFormData.icon}
                                             fallback={<Music size={22} className="shrink-0 text-slate-400" />}
@@ -7559,14 +7559,14 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                 onClick={() => setShowCategoryModal(false)}
                                                 className="px-4 py-2 bg-dark-700 hover:bg-dark-600 rounded-lg transition-colors"
                                             >
-                                                Cancel
+                                                {t("Cancel")}
                                             </button>
                                             <button
                                                 type="submit"
                                                 disabled={!categoryFormData.name.trim()}
                                                 className="px-4 py-2 bg-lime-600 hover:bg-lime-700 text-white rounded-lg transition-colors disabled:bg-dark-600 disabled:text-slate-500 disabled:cursor-not-allowed"
                                             >
-                                                {editingCategory ? 'Save Changes' : 'Add Category'}
+                                                {editingCategory ? t("Save Changes") : t("Add Category")}
                                             </button>
                                         </div>
                                     </div>
@@ -7583,7 +7583,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                     <div className={`bg-dark-800 rounded-t-xl sm:rounded-xl w-full sm:max-w-md max-h-[90vh] overflow-y-auto ${isMobile ? 'min-h-[80vh]' : ''}`}>
                         <div className="p-6">
                             <div className="flex items-center justify-between mb-6">
-                                <h2 className="text-xl font-bold">{editingGroup ? 'Edit Group' : 'Add New Group'}</h2>
+                                <h2 className="text-xl font-bold">{editingGroup ? t("Edit Group") : t("Add New Group")}</h2>
                                 <button
                                     onClick={() => setShowGroupModal(false)}
                                     className="p-1 hover:bg-dark-700 rounded-lg"
@@ -7595,20 +7595,20 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                             <form onSubmit={handleGroupFormSubmit}>
                                 <div className="space-y-4">
                                     <div>
-                                        <label className="block text-sm font-medium mb-1">Group Name *</label>
+                                        <label className="block text-sm font-medium mb-1">{t("Group Name *")}</label>
                                         <input
                                             type="text"
                                             name="name"
                                             value={groupFormData.name}
                                             onChange={handleGroupFormChange}
                                             className="w-full bg-dark-700 border border-dark-600 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-lime-500"
-                                            placeholder="e.g., Villains, Allies, Sounds of the Night"
+                                            placeholder={t("e.g., Villains, Allies, Sounds of the Night")}
                                             required
                                         />
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium mb-1">Icon</label>
+                                        <label className="block text-sm font-medium mb-1">{t("Icon")}</label>
                                         <IconPicker
                                             value={groupFormData.icon}
                                             fallback={<span className="text-lg font-semibold text-slate-400">{(groupFormData.name.trim().charAt(0) || 'G').toUpperCase()}</span>}
@@ -7623,14 +7623,14 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                 onClick={() => setShowGroupModal(false)}
                                                 className="px-4 py-2 bg-dark-700 hover:bg-dark-600 rounded-lg transition-colors"
                                             >
-                                                Cancel
+                                                {t("Cancel")}
                                             </button>
                                             <button
                                                 type="submit"
                                                 disabled={!groupFormData.name.trim()}
                                                 className="px-4 py-2 bg-lime-600 hover:bg-lime-700 text-white rounded-lg transition-colors disabled:bg-dark-600 disabled:text-slate-500 disabled:cursor-not-allowed"
                                             >
-                                                {editingGroup ? 'Save Changes' : 'Add Group'}
+                                                {editingGroup ? t("Save Changes") : t("Add Group")}
                                             </button>
                                         </div>
                                     </div>
@@ -7641,9 +7641,9 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                 </div>
             )}
 
-            {draggedSoundId && !dropTrayOpen && <p data-transfer-drop-hint className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 pointer-events-none rounded-lg bg-dark-950/95 border border-dark-600 px-3 py-2 text-xs text-slate-200">Drag to a container, or towards the top edge for more destinations.</p>}
+            {draggedSoundId && !dropTrayOpen && <p data-transfer-drop-hint className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 pointer-events-none rounded-lg bg-dark-950/95 border border-dark-600 px-3 py-2 text-xs text-slate-200">{t("Drag to a container, or towards the top edge for more destinations.")}</p>}
             {dropTrayOpen && draggedSoundId && <div data-transfer-drop-tray className="fixed right-3 top-20 z-50 w-56 max-w-[75vw] rounded-xl border border-lime-600 bg-dark-950 shadow-xl p-2">
-                <p className="px-2 py-2 text-xs font-semibold text-lime-400">Release on a destination to move</p>
+                <p className="px-2 py-2 text-xs font-semibold text-lime-400">{t("Release on a destination to move")}</p>
                 <div data-transfer-drop-list className="max-h-[55dvh] overflow-y-auto space-y-1">
                     {transferContainers(transferBoardRef.current).filter(row => !sameTransferRef(row.ref, dragRef.current?.sourceRef)).map(row => (
                         <div key={row.key} data-transfer-drop={JSON.stringify(row.ref)} className="rounded-lg bg-dark-700 p-3 text-sm">
@@ -7660,7 +7660,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                     source = transferSource(transferBoardRef.current, moveCopySource)
                     if (moveCopyScope === 'sound') {
                         const sound = transferContainers(transferBoardRef.current).flatMap(row => row.sounds).find(s => s.id === moveCopySoundId)
-                        source = { ...source, name: sound?.name || 'Sound', count: 1 }
+                        source = { ...source, name: soundDisplayName(sound, t) || t('Sound'), count: 1 }
                     }
                 } catch { source = { name: 'Missing container', count: 0 } }
                 return <TransferDialog source={source} scope={moveCopyScope}
@@ -7676,10 +7676,9 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                 <div data-delete-confirm className="fixed inset-0 bg-black/70 flex items-end sm:items-center justify-center z-50 p-0 sm:p-4" style={{ paddingBottom: isMobile ? 'env(safe-area-inset-bottom)' : undefined }}>
                     <div className="bg-dark-800 rounded-t-xl sm:rounded-xl w-full sm:max-w-md">
                         <div className="p-6">
-                            <h2 className="text-xl font-bold mb-4">Confirm Delete</h2>
+                            <h2 className="text-xl font-bold mb-4">{t("Confirm Delete")}</h2>
                             <p className="text-slate-300 mb-6">
-                                Are you sure you want to delete <span className="text-white font-semibold">
-                                    {(deleteType === 'builtinGroup'
+                                {t(deleteType === 'builtinGroup' ? 'Delete “{}” and all its contents?' : 'Delete “{}”?', (deleteType === 'builtinGroup'
                                         ? builtinGroupName(itemToDelete)
                                         : deleteType === 'character'
                                         ? (characters.find(c => c.id === itemToDelete)?.name || itemToDelete)
@@ -7691,8 +7690,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                     ? ((pendingDeleteGroupId ? groups.find(g => g.id === pendingDeleteGroupId) : activeGroup)?.categories?.find(c => c.category === itemToDelete)?.category || itemToDelete)
                                                     : deleteType === 'groupCharacter'
                                                         ? ((pendingDeleteGroupId ? groups.find(g => g.id === pendingDeleteGroupId) : activeGroup)?.characters?.find(c => c.id === itemToDelete)?.name || itemToDelete)
-                                                        : ([...characters.flatMap(c => c.sounds || []), ...environmentSounds.flatMap(e => e.sounds || []), ...groups.flatMap(g => [...(g.sounds || []), ...(g.categories || []).flatMap(cat => cat.sounds || []), ...(g.characters || []).flatMap(ch => ch.sounds || [])])].find(s => s.id === itemToDelete)?.name || itemToDelete))}
-                                </span>{deleteType === 'builtinGroup' ? ' and all its contents?' : '?'} This action cannot be undone.
+                                                        : ([...characters.flatMap(c => c.sounds || []), ...environmentSounds.flatMap(e => e.sounds || []), ...groups.flatMap(g => [...(g.sounds || []), ...(g.categories || []).flatMap(cat => cat.sounds || []), ...(g.characters || []).flatMap(ch => ch.sounds || [])])].find(s => s.id === itemToDelete)?.name || itemToDelete)))} {t('This action cannot be undone.')}
                             </p>
                             {deleteType === 'builtinGroup' && saveError && <p role="alert" className="mb-4 text-sm text-red-400">{saveError}</p>}
                             <div className="flex justify-end space-x-3">
@@ -7700,13 +7698,13 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                     onClick={() => setShowDeleteConfirm(false)}
                                     className="px-4 py-2 bg-dark-700 hover:bg-dark-600 rounded-lg transition-colors"
                                 >
-                                    Cancel
+                                    {t("Cancel")}
                                 </button>
                                 <button
                                     onClick={confirmDelete}
                                     className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors"
                                 >
-                                    Delete
+                                    {t("Delete")}
                                 </button>
                             </div>
                         </div>
@@ -7720,17 +7718,17 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                     <div className={`bg-dark-800 rounded-t-xl sm:rounded-xl w-full sm:max-w-5xl h-[88dvh] sm:h-[min(42rem,88dvh)] flex flex-col overflow-hidden`}>
                         <div className="flex min-h-0 flex-1 flex-col">
                             <div className="flex items-center justify-between border-b border-dark-700 px-4 py-3 sm:px-6">
-                                <h2 className="text-xl font-bold">Settings</h2>
+                                <h2 className="text-xl font-bold">{t("Settings")}</h2>
                                 <button
-                                    data-settings-close aria-label="Close Settings"
+                                    data-settings-close aria-label={t("Close Settings")}
                                     onClick={() => setShowSettingsModal(false)}
                                     className="p-1 hover:bg-dark-700 rounded-lg"
                                 >
-                                    <X size={20} /><span className="sr-only">Close Settings</span>
+                                    <X size={20} /><span className="sr-only">{t("Close Settings")}</span>
                                 </button>
                             </div>
 
-                            <SettingsTabs label="Settings sections" value={settingsSection} onChange={setSettingsSection}
+                            <SettingsTabs label={t("Settings sections")} value={settingsSection} onChange={setSettingsSection}
                                 groups={[
                                     { label: 'General', tabs: ['General'] },
                                     { label: 'Theme', tabs: ['Color Theme', 'Background Image'] },
@@ -7738,10 +7736,17 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                     { label: 'Profiles', tabs: ['Profiles', 'Restore Defaults'] },
                                 ]}>
                                 <div className="space-y-3">
+                                <label className="flex items-center justify-between gap-4 border-b border-dark-700 pb-3 text-sm font-medium">
+                                    {t('Language')}
+                                    <select data-settings-language value={language} onChange={event => setLanguage(event.target.value)}
+                                        className="min-h-11 rounded-lg border border-dark-600 bg-dark-900 px-3 text-slate-100">
+                                        {Object.entries(languages).map(([code, name]) => <option key={code} value={code} lang={code}>{name}</option>)}
+                                    </select>
+                                </label>
                                 <div className="pb-3 border-b border-dark-700">
                                     <div className="flex items-center justify-between gap-4">
-                                        <span className="text-sm font-medium">Animate Sound Reordering</span>
-                                        <button type="button" role="switch" aria-label="Animate Sound Reordering" data-reorder-animation
+                                        <span className="text-sm font-medium">{t("Animate Sound Reordering")}</span>
+                                        <button type="button" role="switch" aria-label={t("Animate Sound Reordering")} data-reorder-animation
                                             aria-checked={reorderAnimationEnabled}
                                             onClick={() => {
                                                 const enabled = !reorderAnimationEnabled
@@ -7766,7 +7771,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                         className="flex min-h-10 items-center gap-2 rounded-md px-2 text-sm text-slate-300 hover:bg-dark-700"
                                     >
                                         <Info size={16} />
-                                        <span>Legal &amp; Credits</span>
+                                        <span>{t("Legal & Credits")}</span>
                                     </button>
                                 </div>
                                 </div>
@@ -7799,7 +7804,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                 {theme.name}
                                             </button>
                                         ))}
-                                        <button type="button" aria-label="Add custom color theme"
+                                        <button type="button" aria-label={t("Add custom color theme")}
                                             className="min-h-11 rounded-lg border border-dashed border-dark-600 text-lg text-slate-300 hover:bg-dark-700"
                                             onClick={() => setCustomThemeDraft({ name: '', color: '', hue: 0, saturation: 70, lightness: 35 })}>+</button>
                                     </div>
@@ -7814,7 +7819,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                             <div className="text-lime-500 mb-2">
                                                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-lime-500 mx-auto"></div>
                                             </div>
-                                            <span className="text-lime-400">Loading image...</span>
+                                            <span className="text-lime-400">{t("Loading image...")}</span>
                                         </div>
                                     )}
 
@@ -7835,8 +7840,8 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                 <div className="text-slate-400 mb-2">
                                                     <Folder size={32} className="mx-auto" />
                                                 </div>
-                                                <span className="text-slate-300">Click to select an image</span>
-                                                <p className="text-xs text-slate-500 mt-1">Max 5MB, PNG/JPG/WebP</p>
+                                                <span className="text-slate-300">{t("Click to select an image")}</span>
+                                                <p className="text-xs text-slate-500 mt-1">{t("Max 5MB, PNG/JPG/WebP")}</p>
                                             </label>
                                         </div>
                                     )}
@@ -7844,7 +7849,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                     {/* Image Preview or Empty State */}
                                     {backgroundSettings.imagePreview ? (
                                         <div className="mb-4">
-                                            <h4 className="text-sm font-medium mb-2">Preview:</h4>
+                                            <h4 className="text-sm font-medium mb-2">{t("Preview:")}</h4>
                                             <div
                                                 className="w-full h-32 bg-cover bg-center rounded-lg border border-dark-600"
                                                 style={{ backgroundImage: `url(${backgroundSettings.imagePreview})` }}
@@ -7853,7 +7858,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                             {backgroundSettings.type !== 'image' && <button type="button"
                                                 onClick={() => handleBackgroundSettingsChange('type', 'image')}
                                                 className="min-h-10 rounded-md bg-lime-600 px-3 text-sm font-medium text-white hover:bg-lime-700">
-                                                Use image
+                                                {t("Use image")}
                                             </button>}
                                             <button
                                                 onClick={() => {
@@ -7864,14 +7869,14 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                 }}
                                                 className="min-h-10 rounded-md px-3 text-sm text-slate-300 hover:bg-dark-700"
                                             >
-                                                Remove Image
+                                                {t("Remove Image")}
                                             </button>
                                             </div>
                                         </div>
                                     ) : (
                                         !backgroundSettings.isLoading && backgroundSettings.type === 'image' && (
                                             <div className="text-center py-4">
-                                                <span className="text-slate-400">No image selected</span>
+                                                <span className="text-slate-400">{t("No image selected")}</span>
                                             </div>
                                         )
                                     )}
@@ -7898,8 +7903,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
 
                                 <div className="pt-4 border-t border-dark-700" data-profiles-section>
                                     <p className="text-xs text-slate-400 mb-3">
-                                        Each profile keeps its own characters, categories, groups, settings and uploaded
-                                        audio. Switching reloads the board.
+                                        {t("Each profile keeps its own characters, categories, groups, settings and uploaded audio. Switching reloads the board.")}
                                     </p>
 
                                     <ul className="space-y-2 mb-3" data-profile-list>
@@ -7914,7 +7918,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                 >
                                                     <div className="flex-1 min-w-0">
                                                         <div className="text-sm text-slate-200 truncate">{profile.name}</div>
-                                                        {isActive && <div className="text-xs text-lime-500">Active</div>}
+                                                        {isActive && <div className="text-xs text-lime-500">{t("Active")}</div>}
                                                     </div>
                                                     {!isActive && (
                                                         <button
@@ -7922,13 +7926,13 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                             data-profile-switch={profile.id}
                                                             className="px-3 py-1 text-xs font-medium rounded border border-dark-600 text-slate-300 hover:bg-dark-600 transition-colors"
                                                         >
-                                                            Switch
+                                                            {t("Switch")}
                                                         </button>
                                                     )}
                                                     <button
                                                         onClick={() => handleRenameProfile(profile.id)}
                                                         data-profile-rename={profile.id}
-                                                        aria-label={`Rename ${profile.name}`}
+                                                        aria-label={t("Rename {}", profile.name)}
                                                         className="p-1.5 rounded hover:bg-dark-600 text-slate-400 hover:text-slate-200 transition-colors"
                                                     >
                                                         <Edit size={14} />
@@ -7937,7 +7941,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                         <button
                                                             onClick={() => handleDeleteProfile(profile.id)}
                                                             data-profile-delete={profile.id}
-                                                            aria-label={`Delete ${profile.name}`}
+                                                            aria-label={t("Delete {}", profile.name)}
                                                             className="p-1.5 rounded hover:bg-dark-600 text-slate-400 hover:text-red-400 transition-colors"
                                                         >
                                                             <Trash2 size={14} />
@@ -7954,8 +7958,8 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                             value={newProfileName}
                                             onChange={(e) => setNewProfileName(e.target.value)}
                                             onKeyDown={e => { if (e.key === 'Enter') handleCreateProfile() }}
-                                            placeholder="New profile name"
-                                            aria-label="New profile name"
+                                            placeholder={t("New profile name")}
+                                            aria-label={t("New profile name")}
                                             data-profile-new-name
                                             className="flex-1 px-3 py-2 bg-dark-800 border border-dark-600 rounded-lg text-slate-200 text-sm focus:border-lime-600 focus:outline-none"
                                         />
@@ -7965,7 +7969,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                             className="px-4 py-2 bg-lime-600 hover:bg-lime-700 text-white rounded-lg transition-colors font-medium flex items-center space-x-2"
                                         >
                                             <Plus size={16} />
-                                            <span>New</span>
+                                            <span>{t("New")}</span>
                                         </button>
                                     </div>
 
@@ -7975,8 +7979,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
 
                                         <div className="pt-4 border-t border-dark-700" data-bundle-section>
                                             <p className="text-xs text-slate-400 mb-3">
-                                                Move a board between devices as one file. Nothing is uploaded
-                                                anywhere, the file goes wherever you save it.
+                                                {t("Move a board between devices as one file. Nothing is uploaded anywhere, the file goes wherever you save it.")}
                                             </p>
 
                                             <div className="flex gap-2">
@@ -7987,7 +7990,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                 className="min-w-0 flex-1 px-2 py-2 text-sm bg-dark-700 hover:bg-dark-600 disabled:opacity-50 text-slate-300 rounded-lg transition-colors font-medium flex items-center justify-center space-x-2"
                                             >
                                                 <Download size={16} />
-                                                <span>{bundleBusy === 'export' ? 'Exporting…' : 'Export'}</span>
+                                                <span>{bundleBusy === 'export' ? t("Exporting…") : t("Export")}</span>
                                             </button>
 
                                             {!isTauri && <input
@@ -8010,7 +8013,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                 className="min-w-0 flex-1 px-2 py-2 text-sm bg-dark-700 hover:bg-dark-600 disabled:opacity-50 text-slate-300 rounded-lg transition-colors font-medium flex items-center justify-center space-x-2"
                                             >
                                                 <Upload size={16} />
-                                                <span>{bundleBusy === 'import' ? 'Importing…' : 'Import'}</span>
+                                                <span>{bundleBusy === 'import' ? t("Importing…") : t("Import")}</span>
                                             </button>
 
                                             </div>
@@ -8021,14 +8024,14 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                                     className="mt-2 flex items-center justify-between gap-3 rounded-lg border border-amber-700/60 bg-amber-950/30 px-3 py-2"
                                                 >
                                                     <span className="text-xs text-amber-200">
-                                                        Still working. If this does not finish on its own, stop waiting.
+                                                        {t("Still working. If this does not finish on its own, stop waiting.")}
                                                     </span>
                                                     <button
                                                         onClick={handleStopBundleWait}
                                                         data-bundle-stop
                                                         className="shrink-0 rounded border border-amber-600 px-2 py-1 text-xs text-amber-100 hover:bg-amber-900/50"
                                                     >
-                                                        Stop waiting
+                                                        {t("Stop waiting")}
                                                     </button>
                                                 </div>
                                             )}
@@ -8043,15 +8046,14 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                 {/* Restore Defaults */}
                                 <div className="pt-4 border-t border-dark-700">
                                     <p className="text-xs text-slate-400 mb-3">
-                                        Bring back the built-in Characters and Environment groups and their starter sounds.
-                                        Custom content currently on the board is kept.
+                                        {t("Bring back the built-in Characters and Environment groups and their starter sounds. Custom content currently on the board is kept.")}
                                     </p>
                                     <button
                                         onClick={() => setShowRestoreConfirm(true)}
                                         className="w-full px-4 py-2 bg-dark-700 hover:bg-dark-600 text-slate-300 rounded-lg transition-colors font-medium flex items-center justify-center space-x-2"
                                     >
                                         <RotateCcw size={16} />
-                                        <span>Restore defaults</span>
+                                        <span>{t("Restore defaults")}</span>
                                     </button>
                                 </div>
 
@@ -8063,17 +8065,17 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
             )}
 
             {showSettingsModal && profileImport && (
-                <SettingsDialog title="Import profile" onClose={() => setProfileImport(null)}>
+                <SettingsDialog title={t("Import profile")} onClose={() => setProfileImport(null)}>
                     <div className="grid gap-2">
                         <button type="button" data-import-mode="new" className="rounded-lg bg-lime-600 px-3 py-2 text-white"
-                            onClick={() => handleImportProfile(profileImport, 'new')}>Create a new profile</button>
+                            onClick={() => handleImportProfile(profileImport, 'new')}>{t("Create a new profile")}</button>
                         <button type="button" data-import-mode="merge" className="rounded-lg bg-dark-700 px-3 py-2"
-                            onClick={() => handleImportProfile(profileImport, 'merge')}>Merge into this profile</button>
+                            onClick={() => handleImportProfile(profileImport, 'merge')}>{t("Merge into this profile")}</button>
                     </div>
                 </SettingsDialog>
             )}
             {showSettingsModal && customThemeDraft && (
-                <SettingsDialog title="Add custom color theme" onClose={() => setCustomThemeDraft(null)}>
+                <SettingsDialog title={t("Add custom color theme")} onClose={() => setCustomThemeDraft(null)}>
                     <form className="space-y-3" onSubmit={event => {
                         event.preventDefault()
                         const { name, color } = customThemeDraft
@@ -8086,14 +8088,14 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                         })
                         setCustomThemeDraft(null)
                     }}>
-                        <label className="block text-sm">Name
+                        <label className="block text-sm">{t("Name")}
                             <input required maxLength={50} className="mt-1 block w-full rounded-lg border border-dark-600 bg-dark-900 p-2"
                                 value={customThemeDraft.name} onChange={event => setCustomThemeDraft({ ...customThemeDraft, name: event.target.value })} />
                         </label>
                         <div className="space-y-2">
                             {[
                                 ['hue', 'Hue', 359], ['saturation', 'Saturation', 100], ['lightness', 'Lightness', 100],
-                            ].map(([key, label, max]) => <label key={key} className="block text-sm">{label}
+                            ].map(([key, label, max]) => <label key={key} className="block text-sm">{t(label)}
                                 <input type="range" min="0" max={max} value={customThemeDraft[key]} className="block w-full accent-lime-500"
                                     onChange={event => {
                                         const draft = { ...customThemeDraft, [key]: Number(event.target.value) }
@@ -8101,14 +8103,14 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                         setCustomThemeDraft({ ...draft, color: '#' + rgb.map(channel => Math.round(channel).toString(16).padStart(2, '0')).join('') })
                                     }} />
                             </label>)}
-                            <label className="flex items-center gap-2 text-sm">Hex color
+                            <label className="flex items-center gap-2 text-sm">{t("Hex color")}
                                 <input required pattern="#[0-9a-fA-F]{6}" placeholder="#123456" maxLength={7}
                                     className="min-w-0 flex-1 rounded-md border border-dark-600 bg-dark-900 p-2"
                                     value={customThemeDraft.color} onChange={event => setCustomThemeDraft({ ...customThemeDraft, color: event.target.value })} />
                                 <span aria-hidden="true" className="h-7 w-7 rounded border border-dark-600" style={{ backgroundColor: customThemeDraft.color }} />
                             </label>
                         </div>
-                        <button type="submit" className="rounded-lg bg-lime-600 px-3 py-2 text-white">Save theme</button>
+                        <button type="submit" className="rounded-lg bg-lime-600 px-3 py-2 text-white">{t("Save theme")}</button>
                     </form>
                 </SettingsDialog>
             )}
@@ -8118,24 +8120,22 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                 <div className="fixed inset-0 bg-black/70 flex items-end sm:items-center justify-center z-50 p-0 sm:p-4" style={{ paddingBottom: isMobile ? 'env(safe-area-inset-bottom)' : undefined }}>
                     <div className="bg-dark-800 rounded-t-xl sm:rounded-xl w-full sm:max-w-md">
                         <div className="p-6">
-                            <h2 className="text-xl font-bold mb-4">Restore Defaults</h2>
+                            <h2 className="text-xl font-bold mb-4">{t("Restore Defaults")}</h2>
                             <p className="text-slate-300 mb-6">
-                                Restore the sounds to their defaults? Sounds you added are kept, and your
-                                custom groups, characters, categories and icons stay as they are. Edits you made to
-                                the sounds cannot be undone automatically.
+                                {t("Restore the sounds to their defaults? Sounds you added are kept, and your custom groups, characters, categories and icons stay as they are. Edits you made to the sounds cannot be undone automatically.")}
                             </p>
                             <div className="flex justify-end space-x-3">
                                 <button
                                     onClick={() => setShowRestoreConfirm(false)}
                                     className="px-4 py-2 bg-dark-700 hover:bg-dark-600 rounded-lg transition-colors"
                                 >
-                                    Cancel
+                                    {t("Cancel")}
                                 </button>
                                 <button
                                     onClick={restoreDefaults}
                                     className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors"
                                 >
-                                    Restore defaults
+                                    {t("Restore defaults")}
                                 </button>
                             </div>
                         </div>
@@ -8149,7 +8149,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                     <div className="bg-dark-800 rounded-t-xl sm:rounded-xl w-full sm:max-w-md max-h-[90vh] overflow-y-auto">
                         <div className="p-6">
                             <div className="flex items-center justify-between mb-6">
-                                <h2 className="text-xl font-bold">About The SpellCaster</h2>
+                                <h2 className="text-xl font-bold">{t("About The SpellCaster")}</h2>
                                 <button
                                     onClick={() => setShowAboutModal(false)}
                                     className="p-1 hover:bg-dark-700 rounded-lg transition-colors"
@@ -8161,22 +8161,22 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                             <div className="space-y-6 text-sm text-slate-300">
                                 {/* App Info */}
                                 <div className="flex flex-col items-center justify-center p-4 bg-dark-900 rounded-lg border border-dark-700">
-                                    <img src="/assets/Icon.png" alt="App Icon" className="h-12 w-12 mb-2" />
+                                    <img src="/assets/Icon.png" alt={t("App Icon")} className="h-12 w-12 mb-2" />
                                     <h3 className="text-lg font-bold text-white font-magic tracking-wider">The SpellCaster</h3>
-                                    <p className="text-slate-400 mt-1">Version {typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.1.3'}</p>
+                                    <p className="text-slate-400 mt-1">{t("Version")} {typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.1.3'}</p>
                                 </div>
 
                                 {/* Typography Credit */}
                                 <div>
-                                    <h3 className="text-base font-medium text-white mb-2">Typography</h3>
+                                    <h3 className="text-base font-medium text-white mb-2">{t("Typography")}</h3>
                                     <p className="bg-dark-700 p-3 rounded-lg border border-dark-600">
-                                        Custom fonts provided under the 1001Fonts Free For Commercial Use License.
+                                        {t("Custom fonts provided under the 1001Fonts Free For Commercial Use License.")}
                                     </p>
                                 </div>
 
                                 {/* Lucide Icons License (Mandatory) */}
                                 <div>
-                                    <h3 className="text-base font-medium text-white mb-2">Iconography (Lucide)</h3>
+                                    <h3 className="text-base font-medium text-white mb-2">{t("Iconography (Lucide)")}</h3>
                                     <div className="bg-dark-700 p-3 rounded-lg border border-dark-600 text-xs text-slate-400 space-y-2 font-mono h-40 overflow-y-auto no-scrollbar">
                                         <p>ISC License</p>
                                         <p>Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.</p>
@@ -8191,7 +8191,7 @@ const wasFired = !editMode && firedPrimeIds.includes(sound.id)
                                         onClick={() => setShowAboutModal(false)}
                                         className="w-full px-4 py-2 bg-lime-600 hover:bg-lime-700 text-white rounded-lg transition-colors font-medium"
                                     >
-                                        Close
+                                        {t("Close")}
                                     </button>
                                 </div>
                             </div>

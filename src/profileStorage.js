@@ -41,13 +41,14 @@ export const PROFILE_INDEX_KEY = 'spellcaster_profiles'
 export const PROFILE_PREFIX = 'profile:'
 export const UPLOADS_ROOT = 'uploads'
 export const DELETED_BUILTIN_GROUPS_KEY = 'ttrpg_deleted_builtin_groups'
+export const languageKey = 'ttrpg_ui_language'
 
 export function normalizeDeletedBuiltinGroups(value) {
     return Array.isArray(value) ? ['characters', 'environment'].filter(group => value.includes(group)) : []
 }
 
 // Deliberately NOT namespaced. See rule 2 above.
-export const GLOBAL_KEYS = new Set(['localStorageMigrationCompleted', 'spellcaster_reorder_animation'])
+export const GLOBAL_KEYS = new Set(['localStorageMigrationCompleted', 'spellcaster_reorder_animation', languageKey])
 
 // An installation preference, deliberately shared by profiles and absent from bundles.
 const REORDER_ANIMATION_KEY = 'spellcaster_reorder_animation'

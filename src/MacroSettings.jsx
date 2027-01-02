@@ -1,3 +1,4 @@
+import { soundTargetLabel, useLanguage } from './language.js'
 import SoundTargetPicker, { targetKey } from './SoundTargetPicker.jsx'
 import { SettingsInfo } from './SettingsTabs.jsx'
 import { useState } from 'react'
@@ -9,6 +10,7 @@ const field = 'block min-h-10 w-full min-w-0 rounded-md border border-dark-600 b
 const newStep = () => ({ action: 'play', delayMs: 0, soundId: '' })
 
 export default function MacroSettings({ state, sounds, running, runtimeError, onRun, onCancel, onSave, createId, renderIcon, IconEditor, assignDisabled, onAssign, bindings, renderSoundIcon, renderGroupIcon }) {
+    const { t } = useLanguage()
     const [draft, setDraft] = useState(null)
     const [menu, setMenu] = useState(null)
     const [soundStep, setSoundStep] = useState(null)
@@ -35,7 +37,7 @@ export default function MacroSettings({ state, sounds, running, runtimeError, on
                 : [...payload.macros, { ...draft, id: createId() }]
             const next = requireMacros({ version: 1, macros })
             if (draft.steps.some(step => step.action !== 'stopAll' && !resolveMacroSound(step, sounds))) {
-                throw new Error('Choose an available sound for every play or stop step.')
+                throw new Error(t("Choose an available sound for every play or stop step."))
             }
             onSave(next)
             setSoundStep(null); setDraft(null)
@@ -46,8 +48,8 @@ export default function MacroSettings({ state, sounds, running, runtimeError, on
     }
 
     return <section className="space-y-3" data-macro-settings>
-        <h3 className="flex items-center gap-1 text-lg font-medium">Macros
-            <SettingsInfo label="Macro help" lines={[
+        <h3 className="flex items-center gap-1 text-lg font-medium">{t("Macros")}
+            <SettingsInfo label={t("Macro help")} lines={[
                 'A delay runs before its step.',
                 'Triggering a running macro restarts its sequence while audio already playing continues.',
             ]} />
@@ -63,14 +65,14 @@ export default function MacroSettings({ state, sounds, running, runtimeError, on
                         <div className="min-w-0">
                             <div className="font-medium [overflow-wrap:anywhere]">{macro.name}</div>
                             {shortcuts.length > 0 && <kbd className="text-xs text-slate-400">{shortcuts.join(' · ')}</kbd>}
-                            {unresolved && <p className="text-xs text-amber-300">Sound needs repair</p>}
+                            {unresolved && <p className="text-xs text-amber-300">{t("Sound needs repair")}</p>}
                         </div>
                     </div>
-                    <button type="button" className={`${button} bg-dark-700 hover:bg-dark-600`} data-macro-run disabled={unresolved} onClick={() => onRun(macro)}>{running.includes(macro.id) ? 'Restart' : 'Run'}</button>
-                    <button type="button" className={`${button} lg:hidden`} aria-label={`Actions for ${macro.name}`}
+                    <button type="button" className={`${button} bg-dark-700 hover:bg-dark-600`} data-macro-run disabled={unresolved} onClick={() => onRun(macro)}>{running.includes(macro.id) ? t("Restart") : t("Run")}</button>
+                    <button type="button" className={`${button} lg:hidden`} aria-label={t("Actions for {}", macro.name)}
                         aria-expanded={menu === macro.id} onClick={() => setMenu(menu === macro.id ? null : macro.id)}>⋯</button>
                 </div>
-                {running.includes(macro.id) && <button type="button" className={button} onClick={() => onCancel(macro.id)}>Cancel run</button>}
+                {running.includes(macro.id) && <button type="button" className={button} onClick={() => onCancel(macro.id)}>{t("Cancel run")}</button>}
                 <div className={`${menu === macro.id ? 'flex' : 'hidden'} absolute right-0 top-12 z-10 flex-col rounded-lg border border-dark-600 bg-dark-800 p-1 shadow-lg lg:static lg:flex lg:flex-row lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none`}
                     onKeyDown={event => {
                         if (event.key === 'Escape' && menu === macro.id) {
@@ -79,41 +81,41 @@ export default function MacroSettings({ state, sounds, running, runtimeError, on
                             event.currentTarget.parentElement.querySelector('[aria-expanded]')?.focus()
                         }
                     }}>
-                <button type="button" className={`${button} text-left`} disabled={assignDisabled} onClick={() => { setMenu(null); onAssign(macro) }}>Assign hotkey</button>
-                <button type="button" className={`${button} text-left`} onClick={() => { setMenu(null); setDraft(macro); setError('') }}>Edit</button>
+                <button type="button" className={`${button} text-left`} disabled={assignDisabled} onClick={() => { setMenu(null); onAssign(macro) }}>{t("Assign hotkey")}</button>
+                <button type="button" className={`${button} text-left`} onClick={() => { setMenu(null); setDraft(macro); setError('') }}>{t("Edit")}</button>
                 <button type="button" className={`${button} text-left`} onClick={() => {
                     setMenu(null)
-                    if (!window.confirm(`Remove macro “${macro.name}”?`)) return
+                    if (!window.confirm(t("Remove macro “{}”?", macro.name))) return
                     try { onSave({ ...payload, macros: payload.macros.filter(row => row.id !== macro.id) }); setError('') }
                     catch (error) { setError(error.message) }
-                }}>Remove</button>
+                }}>{t("Remove")}</button>
                 </div>
             </div>
         })}
         {!draft && <button type="button" className={`${button} border border-dark-600 bg-dark-700 hover:bg-dark-600`} data-macro-add disabled={!!state.error || payload.macros.length >= MAX_MACROS}
-            onClick={() => { setDraft({ name: '', steps: [newStep()] }); setError('') }}>+ Add macro</button>}
+            onClick={() => { setDraft({ name: '', steps: [newStep()] }); setError('') }}>{t("+ Add macro")}</button>}
         {state.error && <button type="button" className={button} onClick={() => {
-            if (!window.confirm('Replace the saved macros with an empty list?')) return
+            if (!window.confirm(t("Replace the saved macros with an empty list?"))) return
             try { onSave(emptyMacros()); setError('') } catch (error) { setError(error.message) }
-        }}>Reset macros</button>}
+        }}>{t("Reset macros")}</button>}
         {draft && <form className="space-y-2" onSubmit={event => { event.preventDefault(); save() }}>
             <div className="flex items-end gap-2">
-            <label className="min-w-0 flex-1 text-sm">Macro name<input autoFocus required maxLength={300} className={field} data-macro-name value={draft.name}
+            <label className="min-w-0 flex-1 text-sm">{t("Macro name")}<input autoFocus required maxLength={300} className={field} data-macro-name value={draft.name}
                 onChange={event => setDraft({ ...draft, name: event.target.value })} /></label>
             <IconEditor compact value={draft.icon || ''} fallback={renderIcon()} onChange={icon => setDraft({ ...draft, icon })} />
             </div>
             {draft.steps.map((step, index) => <fieldset key={index} className="grid grid-cols-2 gap-x-2 gap-y-1 rounded-lg border border-dark-600 px-2 pb-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_8rem]">
-                <legend className="px-1 text-xs text-slate-400">Step {index + 1}</legend>
-                <label className="col-start-1 row-start-1 min-w-0 text-xs">Action<select className={field} data-macro-action value={step.action}
+                <legend className="px-1 text-xs text-slate-400">{t("Step")} {index + 1}</legend>
+                <label className="col-start-1 row-start-1 min-w-0 text-xs">{t("Action")}<select className={field} data-macro-action value={step.action}
                     onChange={event => updateStep(index, { ...step, action: event.target.value })}>
-                    <option value="play">Play sound</option><option value="stop">Stop sound</option><option value="stopAll">Stop all sounds</option>
+                    <option value="play">{t("Play sound")}</option><option value="stop">{t("Stop sound")}</option><option value="stopAll">{t("Stop all sounds")}</option>
                 </select></label>
                 {step.action !== 'stopAll' && <div className="col-span-2 col-start-1 row-start-2 min-w-0 text-xs sm:col-span-1 sm:col-start-2 sm:row-start-1">
-                    <span>Sound</span>
+                    <span>{t("Sound")}</span>
                     <button type="button" data-macro-sound aria-expanded={soundStep === index}
                         className={`${field} flex items-center gap-2 text-left [overflow-wrap:anywhere]`}
                         onClick={() => setSoundStep(soundStep === index ? null : index)}>
-                        {resolveMacroSound(step, available)?.label || 'Choose a sound'}
+                        {soundTargetLabel(resolveMacroSound(step, available), t) || t("Choose a sound")}
                     </button>
                 </div>}
                 {step.action !== 'stopAll' && soundStep === index && <div className="col-span-full row-start-3 sm:row-start-2">
@@ -123,20 +125,20 @@ export default function MacroSettings({ state, sounds, running, runtimeError, on
                             setSoundStep(null)
                         }} />
                 </div>}
-                <label className="col-start-2 row-start-1 min-w-0 text-xs sm:col-start-3">Delay (seconds)<input required type="number" min="0" max="3600" step="0.001" className={field}
+                <label className="col-start-2 row-start-1 min-w-0 text-xs sm:col-start-3">{t("Delay (seconds)")}<input required type="number" min="0" max="3600" step="0.001" className={field}
                     data-macro-delay value={step.delayMs === '' ? '' : step.delayMs / 1000}
                     onChange={event => updateStep(index, { ...step, delayMs: event.target.value === '' ? '' : Math.round(event.target.valueAsNumber * 1000) })} /></label>
                 <div className="col-span-full flex flex-wrap gap-1">
-                    <button type="button" className={button} disabled={index === 0} onClick={() => moveStep(index, -1)}>Move up</button>
-                    <button type="button" className={button} disabled={index === draft.steps.length - 1} onClick={() => moveStep(index, 1)}>Move down</button>
-                    <button type="button" className={button} disabled={draft.steps.length === 1} onClick={() => { setSoundStep(null); setDraft({ ...draft, steps: draft.steps.filter((_, i) => i !== index) }) }}>Remove step</button>
+                    <button type="button" className={button} disabled={index === 0} onClick={() => moveStep(index, -1)}>{t("Move up")}</button>
+                    <button type="button" className={button} disabled={index === draft.steps.length - 1} onClick={() => moveStep(index, 1)}>{t("Move down")}</button>
+                    <button type="button" className={button} disabled={draft.steps.length === 1} onClick={() => { setSoundStep(null); setDraft({ ...draft, steps: draft.steps.filter((_, i) => i !== index) }) }}>{t("Remove step")}</button>
                 </div>
             </fieldset>)}
             <div className="flex flex-wrap gap-2">
                 <button type="button" className={button} data-macro-add-step disabled={draft.steps.length >= MAX_MACRO_STEPS}
-                    onClick={() => setDraft({ ...draft, steps: [...draft.steps, newStep()] })}>Add step</button>
-                <button type="submit" className={primary} data-macro-save>Save macro</button>
-                <button type="button" className={button} onClick={() => { setSoundStep(null); setDraft(null); setError('') }}>Cancel edit</button>
+                    onClick={() => setDraft({ ...draft, steps: [...draft.steps, newStep()] })}>{t("Add step")}</button>
+                <button type="submit" className={primary} data-macro-save>{t("Save macro")}</button>
+                <button type="button" className={button} onClick={() => { setSoundStep(null); setDraft(null); setError('') }}>{t("Cancel edit")}</button>
             </div>
         </form>}
     </section>

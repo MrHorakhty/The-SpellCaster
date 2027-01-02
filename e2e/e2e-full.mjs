@@ -40,6 +40,7 @@ import { iconprep } from './specs/iconprep.mjs';
 import { hotkeys } from './specs/hotkeys.mjs';
 import { globalShortcuts } from './specs/globalShortcuts.mjs';
 import { macros } from './specs/macros.mjs';
+import { language } from './specs/language.mjs';
 import { soundBundles } from './specs/soundBundles.mjs';
 import { helpGuide } from './specs/helpGuide.mjs';
 import { profileRecords } from './specs/profileRecords.mjs';
@@ -1695,6 +1696,7 @@ async function main() {
   await runSpecs(ctx, [hotkeys]);
   await runSpecs(ctx, [globalShortcuts, macros]);
   await runSpecs(ctx, [soundBundles, helpGuide]);
+  await runSpecs(ctx, [language]);
   await runSpecs(ctx, [profileRecords]);
   await runSpecs(ctx, [transfers]);
 

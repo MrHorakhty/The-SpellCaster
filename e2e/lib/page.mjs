@@ -165,6 +165,7 @@ export const PROFILE_HELPER = `(() => {
 })();`;
 
 export const SEED = `(() => {
+  localStorage.removeItem('ttrpg_ui_language');
   const snd = (id,name,type,color,opts) => ({ id, name, type, icon:'Icon.png', files:[{name:name.toLowerCase().replace(/\\s+/g,'_')+'.mp3', displayName:name+'.mp3'}], color, duration:0, randomPlay:false, ...opts });
   localStorage.setItem(window.__pk('ttrpg_characters'), JSON.stringify([
     { id:'c1', name:'Human Paladin', sounds:[
@@ -316,6 +317,7 @@ export const KNOWN_KEYS = [
   'ttrpg_hotkeys',
   'ttrpg_macros',
   'spellcaster_reorder_animation',
+  'ttrpg_ui_language',
   'backgroundSettings', 'boxSize', 'ttrpg_characters', 'ttrpg_characters_icon',
   'ttrpg_data_version', 'ttrpg_environment', 'ttrpg_environment_icon',
   'ttrpg_groups', 'ttrpg_deleted_builtin_groups', 'ttrpg_themes', 'localStorageMigrationCompleted',

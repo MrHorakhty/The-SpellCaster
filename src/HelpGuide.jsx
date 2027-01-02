@@ -1,3 +1,4 @@
+import { useLanguage } from './language.js'
 import { useLayoutEffect, useRef, useState } from 'react'
 
 const topics = [
@@ -25,22 +26,24 @@ const topics = [
 ]
 
 function GuideImage({ topic }) {
+    const { t } = useLanguage()
     return <figure className="my-5 rounded-xl border border-dark-600 bg-dark-900 p-3">
         <svg viewBox="0 0 540 140" role="img" aria-labelledby={`guide-image-${topic.id}`} className="w-full text-lime-300">
-            <title id={`guide-image-${topic.id}`}>{topic.caption}</title>
+            <title id={`guide-image-${topic.id}`}>{t(topic.caption)}</title>
             {topic.labels.map((label, index) => <g key={label} transform={`translate(${index * 180 + 5},20)`}>
                 <rect x="0" y="0" width="155" height="84" rx="12" fill="#263144" stroke="currentColor" strokeWidth="1.5" />
                 <circle cx="78" cy="24" r="11" fill="currentColor" opacity="0.2" />
                 <text x="78" y="29" textAnchor="middle" fill="currentColor" fontSize="14">{index + 1}</text>
-                <text x="78" y="61" textAnchor="middle" fill="#e2e8f0" fontSize="14">{label}</text>
+                <text x="78" y="61" textAnchor="middle" fill="#e2e8f0" fontSize="14">{t(label)}</text>
                 {index < 2 && <path d="M160 42h13m-5-5 5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2" />}
             </g>)}
         </svg>
-        <figcaption className="text-center text-xs text-slate-400">{topic.caption}</figcaption>
+        <figcaption className="text-center text-xs text-slate-400">{t(topic.caption)}</figcaption>
     </figure>
 }
 
 export default function HelpGuide({ examples, onClose }) {
+    const { t } = useLanguage()
     const ref = useRef(null), panel = useRef(null)
     const [active, setActive] = useState(topics[0].id)
     const topic = topics.find(row => row.id === active)
@@ -53,27 +56,27 @@ export default function HelpGuide({ examples, onClose }) {
     return <dialog ref={ref} data-help-guide aria-labelledby="help-guide-title" onCancel={event => { event.preventDefault(); onClose() }}
         className="m-auto h-[min(85dvh,48rem)] max-h-[90dvh] w-[calc(100%-1rem)] max-w-4xl overflow-hidden rounded-xl border border-dark-600 bg-dark-800 p-0 text-slate-100 shadow-xl backdrop:bg-black/70">
         <div className="flex h-full flex-col">
-            <header className="flex shrink-0 items-center justify-between border-b border-dark-700 px-4 py-3 sm:px-6"><h2 id="help-guide-title" className="text-xl font-bold">How to use The SpellCaster</h2><button type="button" aria-label="Close help" onClick={onClose} className="min-h-11 rounded-lg px-3 text-slate-300 hover:bg-dark-700">Close ✕</button></header>
-            <label className="shrink-0 p-3 text-sm sm:hidden">Help topic<select aria-label="Help topic" value={active} onChange={event => setActive(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-dark-600 bg-dark-900 px-2">{topics.map(row => <option key={row.id} value={row.id}>{row.title}</option>)}</select></label>
+            <header className="flex shrink-0 items-center justify-between border-b border-dark-700 px-4 py-3 sm:px-6"><h2 id="help-guide-title" className="text-xl font-bold">{t("How to use The SpellCaster")}</h2><button type="button" aria-label={t("Close help")} onClick={onClose} className="min-h-11 rounded-lg px-3 text-slate-300 hover:bg-dark-700">{t("Close ✕")}</button></header>
+            <label className="shrink-0 p-3 text-sm sm:hidden">{t("Help topic")}<select aria-label={t("Help topic")} value={active} onChange={event => setActive(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-dark-600 bg-dark-900 px-2">{topics.map(row => <option key={row.id} value={row.id}>{t(row.title)}</option>)}</select></label>
             <div className="flex min-h-0 flex-1">
-                <nav aria-label="Help topics" className="hidden w-52 shrink-0 overflow-y-auto border-r border-dark-700 p-3 sm:block">{[...new Set(topics.map(row => row.group))].map(group => <section key={group} className="mb-4"><h3 className="mb-1 px-2 text-xs uppercase tracking-wide text-slate-500">{group}</h3>{topics.filter(row => row.group === group).map(row => <button key={row.id} type="button" aria-current={row.id === active ? 'page' : undefined} onClick={() => setActive(row.id)} className={`min-h-10 w-full rounded-lg px-2 py-2 text-left text-sm ${row.id === active ? 'bg-dark-700 text-lime-300' : 'text-slate-300 hover:bg-dark-700'}`}>{row.title}</button>)}</section>)}</nav>
+                <nav aria-label={t("Help topics")} className="hidden w-52 shrink-0 overflow-y-auto border-r border-dark-700 p-3 sm:block">{[...new Set(topics.map(row => row.group))].map(group => <section key={group} className="mb-4"><h3 className="mb-1 px-2 text-xs uppercase tracking-wide text-slate-500">{t(group)}</h3>{topics.filter(row => row.group === group).map(row => <button key={row.id} type="button" aria-current={row.id === active ? 'page' : undefined} onClick={() => setActive(row.id)} className={`min-h-10 w-full rounded-lg px-2 py-2 text-left text-sm ${row.id === active ? 'bg-dark-700 text-lime-300' : 'text-slate-300 hover:bg-dark-700'}`}>{t(row.title)}</button>)}</section>)}</nav>
                 <article ref={panel} data-help-article={active} className="min-w-0 flex-1 overflow-y-auto px-4 pb-6 sm:px-6 sm:pt-5">
-                    <h3 className="text-xl font-semibold">{topic.title}</h3>
+                    <h3 className="text-xl font-semibold">{t(topic.title)}</h3>
                     {topic.labels && <GuideImage topic={topic} />}
                     {topic.terms ? (
                         <dl className="my-4 space-y-3 text-sm leading-relaxed text-slate-200">
                             {topic.terms.map(([term, definition]) => <div key={term}>
-                                <dt className="font-semibold text-lime-300">{term}</dt>
-                                <dd>{definition}</dd>
+                                <dt className="font-semibold text-lime-300">{t(term)}</dt>
+                                <dd>{t(definition)}</dd>
                                 {examples[term] && <dd className="mt-1 break-words text-slate-400" data-help-example={term}>{examples[term]}</dd>}
                             </div>)}
                         </dl>
                     ) : (
                         <ol className="list-decimal space-y-3 pl-5 text-sm leading-relaxed text-slate-200">
-                            {topic.steps.map(step => <li key={step}>{step}</li>)}
+                            {topic.steps.map(step => <li key={step}>{t(step)}</li>)}
                         </ol>
                     )}
-                    {topic.note && <p className="mt-5 rounded-lg border border-lime-500/20 bg-dark-900 p-3 text-sm leading-relaxed text-slate-300">{topic.note}</p>}
+                    {topic.note && <p className="mt-5 rounded-lg border border-lime-500/20 bg-dark-900 p-3 text-sm leading-relaxed text-slate-300">{t(topic.note)}</p>}
                 </article>
             </div>
         </div>

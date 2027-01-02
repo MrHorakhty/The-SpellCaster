@@ -45,6 +45,14 @@
   ],
   "features": [
     {
+      "name": "English and Turkish interface language selection",
+      "spec": null,
+      "status": "shipped",
+      "coveredBy": [
+        "specs/language.mjs::LA"
+      ]
+    },
+    {
       "name": "Deleting and restoring built-in groups",
       "spec": null,
       "status": "shipped",
@@ -1775,6 +1783,31 @@
         "GS7",
         "GS8",
         "GS9"
+      ]
+    },
+    {
+      "key": "LA",
+      "cat": "LANGUAGE",
+      "title": "Interface language",
+      "file": "specs/language.mjs",
+      "export": "language",
+      "covers": "English default, Turkish Settings and offline Help, persistence, switch back to English, starter sound names and types, upload controls and icon picker categories.",
+      "platforms": [
+        "web",
+        "win",
+        "android"
+      ],
+      "idPattern": "^LA\\d",
+      "ids": [
+        "LA1",
+        "LA2",
+        "LA3",
+        "LA4",
+        "LA5",
+        "LA6",
+        "LA7",
+        "LA8",
+        "LA9"
       ]
     },
     {

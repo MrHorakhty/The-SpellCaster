@@ -11678,3 +11678,27 @@ and bundle wording passed 14/0/0 in desktop and narrow layouts (exit 0).
 The latest standalone review executable built at 21:49:55 (exit 0).
 Evidence is in logs/keep/builtin-groups-20261229/verification.md.
 Source backups and the cumulative recovery archive were verified.
+
+
+## 2027-01-02 — Turkish interface and language selector
+
+- Added an app-wide Language selector in Settings > General. The user accepted
+  the final Turkish wording, upload controls, picker headings and sound types.
+  Starter labels are translated at display time. Renaming a sound uses its saved
+  name in either language, while unrelated sound edits preserve the translation.
+  Live translation of custom board text was discussed only.
+- Lint 0 errors and 4 pre-existing warnings, build exit 0, coverage exit 0
+  (50 suites, 639 IDs). The 17 Node checks and three tooling checks passed.
+  Full web 494/0/0 (exit 0) before the sound-type edit, focused final web
+  9/0/0 (exit 0), final Windows 501/0/3 (exit 1), Android 492/0/3 (exit 1).
+- On Windows, Explorer's PATH omitted PowerShell 7 and Node 24.18 asserted
+  on WebSocket shutdown. A cold comparison verified the prior run restored
+  all six localStorage keys. The final unchanged runner used process-local
+  paths for bundled PowerShell 7.7.0 and Node 24.24.0, passed all nine language
+  checks, restored 12 upload files and verified six storage keys from disk.
+- An overlapping web runner cleanup interrupted the first Android run, which
+  also showed the historical silhouette timeout. The isolated retry passed
+  every silhouette and language check and verified all 18 keys from disk.
+  Native and web runner logs are in logs/keep. All test processes are stopped.
+- Final source backup 20270102-104554 verified 4453/4453 files (407.5 MB), exit 0.
+  Retention kept two backups, removed one and preserved 15 differing contents.

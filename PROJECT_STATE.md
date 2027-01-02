@@ -1,6 +1,6 @@
 # Project State
 
-🔓 UNCLAIMED — last holder: Codex (2026-12-29 21:51)
+🔓 UNCLAIMED — last holder: Codex (2027-01-02 10:47)
 
 Current handover for **The SpellCaster**. Read this with [AGENTS.md](AGENTS.md), which owns the
 standing rules and definition of done. Its session finishing workflow runs once the subject is complete
@@ -13,6 +13,33 @@ The complete state file before this cleanup is preserved in
 [the 2026-10-25 snapshot](docs/session-history.md#project-state-snapshot-2026-10-25),
 including every old decision, measurement, correction and retired-file explanation.
 That snapshot is historical and contains contradictions; current code, this handover and live specs take precedence.
+
+## Turkish language support
+
+Settings > General selects English or Turkish across profiles (src/App.jsx:7741,
+src/LanguageProvider.jsx). Turkish covers the interface, offline Help, file fields,
+icon picker categories, 18 starter sound names and standard sound types.
+Starter names follow the selected language while their stored default names are
+intact (src/language.js:25). An unrelated edit preserves the translation, and
+custom names stay as entered. A translated type shown in the editor preserves
+its stored value on save if unchanged. The user accepted the preview.
+
+- Build and coverage exit 0 (50 suites, 639 IDs). Lint 0 errors and 4 pre-existing
+  warnings, including two in logs/keep, exit 0. All 17 Node checks exit 0.
+  Backup retention 10/10, Android preflight 9/9 and Android restore 23/23, all exit 0.
+- Full web 494 PASS / 0 FAIL / 0 WARN, exit 0, before the final sound-type edit.
+  Final focused web 9 PASS / 0 FAIL / 0 WARN, exit 0.
+- Final Windows 501 PASS / 0 FAIL / 3 expected WARN, suite and runner exit 1.
+  All nine language checks passed, 12 upload files were restored and all six
+  storage keys matched from disk. Explorer parent and process-local runtime
+  paths verified. Final Android 492 PASS / 0 FAIL / 3 expected WARN, suite and
+  runner exit 1. All nine language checks passed and all 18 storage keys matched
+  from disk.
+- Test services and preview are stopped. Evidence retained in logs/keep.
+- Pre-change, pre-review and pre-types backups verified 4341/4341, 4377/4377
+  and 4408/4408 files respectively. Final backup 20270102-104554 verified
+  4453/4453 files (407.5 MB), exit 0. Retention kept two, removed one and saved
+  15 differing contents to the verified cumulative recovery archive.
 
 ## Source backup retention
 
